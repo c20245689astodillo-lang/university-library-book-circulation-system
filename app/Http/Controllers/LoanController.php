@@ -22,7 +22,7 @@ class LoanController extends Controller
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
         ]);
-        $search = isset($validated['search']) ? trim(strip_tags($validated['search'])) : null;
+        $search = $this->service->normalizeSearch($validated['search'] ?? null);
 
         return Inertia::render('loans/index', [
             'loans' => $this->service->index($search),
@@ -51,12 +51,7 @@ class LoanController extends Controller
 
     public function edit(Loan $loan): Response
     {
-        $loan->load('fine:id,loan_id,calculated_fine,payment_status');
-
-        return Inertia::render('loans/form', array_merge(
-            ['loan' => $loan],
-            $this->service->formOptions($loan),
-        ));
+        return Inertia::render('loans/form', $this->service->editFormData($loan));
     }
 
     public function update(UpdateLoanRequest $request, Loan $loan): RedirectResponse
@@ -66,10 +61,4 @@ class LoanController extends Controller
         return redirect()->route('loans.index')->with('success', 'Loan updated.');
     }
 
-    public function destroy(Loan $loan): RedirectResponse
-    {
-        $this->service->delete($loan);
-
-        return redirect()->route('loans.index')->with('success', 'Loan deleted.');
-    }
 }

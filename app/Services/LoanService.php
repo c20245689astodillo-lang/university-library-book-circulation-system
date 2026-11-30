@@ -14,16 +14,50 @@ use Illuminate\Validation\ValidationException;
 class LoanService
 {
     private const UNPAID_FINE_LIMIT_CENTS = 50000;
+    public const DEFAULT_FINE_PER_DAY = 20;
+
+    public function dashboardSummary(): array
+    {
+        $today = Carbon::today();
+        $openLoans = Loan::query()->whereNull('return_date');
+        $issuedLoans = (clone $openLoans)->whereDate('issue_date', '<=', $today);
+
+        return [
+            'today' => $today->toDateString(),
+            'stats' => [
+                'books' => Book::query()->whereNull('archived_at')->count(),
+                'activeLoans' => (clone $issuedLoans)->whereNull('archived_at')->count(),
+                'overdueLoans' => (clone $issuedLoans)->whereNull('archived_at')->whereDate('due_date', '<', $today)->count(),
+                'dueSoon' => (clone $issuedLoans)
+                    ->whereNull('archived_at')
+                    ->whereBetween('due_date', [$today, $today->copy()->addDays(3)])
+                    ->count(),
+            ],
+            'recentLoans' => Loan::query()
+                ->with([
+                    'student:id,student_number,student_name',
+                    'book:id,book_title',
+                ])
+                ->latest('issue_date')
+                ->latest('id')
+                ->whereNull('archived_at')
+                ->limit(6)
+                ->get(['id', 'student_id', 'book_id', 'issue_date', 'due_date', 'return_date']),
+        ];
+    }
 
     public function index(?string $search = null): LengthAwarePaginator
     {
+        $search = $this->normalizeSearch($search);
+
         return Loan::query()
             ->select(['id', 'student_id', 'book_id', 'issue_date', 'due_date', 'return_date', 'fine_per_day'])
             ->whereNull('archived_at')
             ->with([
                 'student:id,student_number,student_name',
                 'book:id,book_isbn,book_title',
-                'fine:id,loan_id,calculated_fine,payment_status',
+                'fine' => fn ($query) => $query->whereNull('archived_at')
+                    ->select(['id', 'loan_id', 'calculated_fine', 'payment_status']),
             ])
             ->when($search !== null && $search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
@@ -59,6 +93,7 @@ class LoanService
 
         return [
             'today' => Carbon::today()->toDateString(),
+            'defaultFinePerDay' => self::DEFAULT_FINE_PER_DAY,
             'bookEmptyMessage' => $activeBookCount === 0
                 ? 'Add a book to the catalog before recording a loan.'
                 : 'All books in the catalog are currently on loan.',
@@ -95,9 +130,30 @@ class LoanService
         ];
     }
 
+    public function editFormData(Loan $loan): array
+    {
+        $loan->load([
+            'fine' => fn ($query) => $query->whereNull('archived_at')
+                ->select(['id', 'loan_id', 'calculated_fine', 'payment_status']),
+        ]);
+
+        return [
+            'loan' => $loan,
+            ...$this->formOptions($loan),
+        ];
+    }
+
+    public function normalizeSearch(?string $search): ?string
+    {
+        $search = $search === null ? null : trim(strip_tags($search));
+
+        return $search !== '' ? $search : null;
+    }
+
     public function create(array $data): Loan
     {
         $data = $this->sanitize($data);
+        $data['fine_per_day'] = self::DEFAULT_FINE_PER_DAY;
 
         return DB::transaction(function () use ($data): Loan {
             $studentId = (int) $data['student_id'];
@@ -133,13 +189,15 @@ class LoanService
             'student:id,student_number,student_name',
             'book:id,publisher_id,book_isbn,book_title',
             'book.publisher:id,publisher_name',
-            'fine:id,loan_id,calculated_fine,payment_status',
+            'fine' => fn ($query) => $query->whereNull('archived_at')
+                ->select(['id', 'loan_id', 'calculated_fine', 'payment_status']),
         ]);
     }
 
     public function update(Loan $loan, array $data): bool
     {
         $data = $this->sanitize($data);
+        $data['fine_per_day'] = self::DEFAULT_FINE_PER_DAY;
         $paymentStatus = $data['payment_status'] ?? null;
         unset($data['payment_status']);
 
@@ -169,7 +227,7 @@ class LoanService
             $this->synchronizeCalculatedFine($loan);
 
             if ($paymentStatus !== null && $loan->return_date !== null) {
-                $fine = $loan->fine()->lockForUpdate()->first();
+                $fine = $loan->fine()->whereNull('archived_at')->lockForUpdate()->first();
 
                 if ($fine) {
                     $fine->update(['payment_status' => strtolower((string) $paymentStatus)]);
@@ -177,27 +235,6 @@ class LoanService
             }
 
             return true;
-        });
-    }
-
-    public function delete(Loan $loan): void
-    {
-        DB::transaction(function () use ($loan): void {
-            $lockedLoan = Loan::query()->whereKey($loan->getKey())->lockForUpdate()->firstOrFail();
-
-            if ($lockedLoan->return_date === null) {
-                throw ValidationException::withMessages([
-                    'loan' => 'An unreturned loan cannot be deleted. Mark the book as returned first.',
-                ]);
-            }
-
-            if ($lockedLoan->fine()->where('payment_status', 'unpaid')->exists()) {
-                throw ValidationException::withMessages([
-                    'loan' => 'A loan with an unpaid fine cannot be deleted.',
-                ]);
-            }
-
-            $lockedLoan->delete();
         });
     }
 
@@ -251,6 +288,7 @@ class LoanService
         $unpaidTotal = Fine::query()
             ->join('loans', 'loans.id', '=', 'fines.loan_id')
             ->where('fines.payment_status', 'unpaid')
+            ->whereNull('fines.archived_at')
             ->where('loans.student_id', $studentId)
             ->sum('fines.calculated_fine');
 
@@ -292,8 +330,12 @@ class LoanService
 
     private function synchronizeCalculatedFine(Loan $loan): void
     {
+        $fine = $loan->fine()->lockForUpdate()->first();
+
         if ($loan->return_date === null) {
-            $loan->fine()->delete();
+            if ($fine && $fine->archived_at === null) {
+                $fine->forceFill(['archived_at' => now()])->save();
+            }
 
             return;
         }
@@ -302,24 +344,27 @@ class LoanService
         $returnDate = Carbon::parse($loan->return_date)->startOfDay();
         $overdueDays = max(0, (int) $dueDate->diffInDays($returnDate, false));
         $amount = round($overdueDays * (float) $loan->fine_per_day, 2);
-        
 
         if ($amount <= 0) {
-            $loan->fine()->delete();
+            if ($fine && $fine->archived_at === null) {
+                $fine->forceFill(['archived_at' => now()])->save();
+            }
 
             return;
         }
 
-        $fine = $loan->fine()->first();
-
         if ($fine) {
-            $updates = ['calculated_fine' => $amount];
+            $updates = ['calculated_fine' => $amount, 'archived_at' => null];
+
+            if ($fine->archived_at !== null) {
+                $updates['payment_status'] = 'unpaid';
+            }
 
             if ($fine->payment_status === 'paid' && (float) $fine->calculated_fine < $amount) {
                 $updates['payment_status'] = 'unpaid';
             }
 
-            $fine->update($updates);
+            $fine->forceFill($updates)->save();
 
             return;
         }

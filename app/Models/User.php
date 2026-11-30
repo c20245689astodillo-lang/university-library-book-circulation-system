@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Str;
 
 
 class User extends Authenticatable
@@ -20,6 +21,11 @@ class User extends Authenticatable
         static::created(function (User $user): void {
             app(StudentService::class)->syncAccount($user);
         });
+    }
+
+    public function setEmailAttribute(string $value): void
+    {
+        $this->attributes['email'] = Str::lower(trim($value));
     }
 
     public function student(): HasOne

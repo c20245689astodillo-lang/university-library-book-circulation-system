@@ -149,3 +149,13 @@
         @apply bg-background text-foreground;
     }
 }
+
+input.hide-number-spinner::-webkit-inner-spin-button,
+input.hide-number-spinner::-webkit-outer-spin-button {
+    appearance: none;
+    margin: 0;
+}
+
+input.hide-number-spinner {
+    -moz-appearance: textfield;
+}

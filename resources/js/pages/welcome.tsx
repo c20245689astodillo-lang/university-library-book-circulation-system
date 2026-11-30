@@ -82,7 +82,7 @@ export default function Welcome() {
                                         </Link>
                                     </Button>
                                 )}
-                                <Button size="lg" variant="ghost" asChild>
+                                <Button size="lg" asChild>
                                     <a href="#library-tools">Library tools</a>
                                 </Button>
                             </div>
@@ -121,14 +121,13 @@ export default function Welcome() {
                                 <p className="max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">Keep everyday library work connected, from adding a title to recording a return.</p>
                             </div>
                             <div className="grid gap-4 md:grid-cols-3">
-                                {focusAreas.map(({ icon: Icon, title, description }, index) => (
+                                {focusAreas.map(({ icon: Icon, title, description }) => (
                                     <Card key={title} className="rounded-2xl border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-900">
                                         <CardContent className="p-6 sm:p-7">
-                                            <div className="mb-8 flex items-center justify-between">
+                                            <div className="mb-8">
                                                 <span className="grid size-11 place-items-center rounded-xl bg-emerald-950 text-white dark:bg-emerald-100 dark:text-emerald-950">
                                                     <Icon className="size-5" aria-hidden="true" />
                                                 </span>
-                                                <span className="text-xs font-medium tracking-[0.16em] text-slate-400">0{index + 1}</span>
                                             </div>
                                             <h3 className="text-lg font-semibold tracking-tight">{title}</h3>
                                             <p className="mt-2 text-sm leading-6 text-slate-600 dark:text-slate-300">{description}</p>

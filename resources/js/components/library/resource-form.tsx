@@ -36,6 +36,7 @@ export type FormField = {
     required?: boolean;
     disabled?: boolean;
     readOnly?: boolean;
+    capitalizeFirstLetter?: boolean;
     pattern?: string;
     title?: string;
     description?: string;
@@ -66,6 +67,10 @@ function addDays(date: string, days: number): string | undefined {
     return result.toISOString().slice(0, 10);
 }
 
+function capitalizeFirstLetter(value: string): string {
+    return value.replace(/^([^\p{L}]*)(\p{L})/u, (_match, prefix: string, letter: string) => `${prefix}${letter.toUpperCase()}`);
+}
+
 type ResourceFormProps = {
     title: string;
     path: string;
@@ -82,7 +87,17 @@ type ResourceFormProps = {
 };
 
 export default function ResourceForm({ title, path, action, method, values, fields, uniquePairConstraint }: ResourceFormProps) {
-    const form = useForm<Record<string, FormValue>>(values);
+    const initialValues = { ...values };
+
+    for (const field of fields) {
+        const value = initialValues[field.name];
+
+        if (field.capitalizeFirstLetter && typeof value === 'string') {
+            initialValues[field.name] = capitalizeFirstLetter(value);
+        }
+    }
+
+    const form = useForm<Record<string, FormValue>>(initialValues);
     const missingRequiredOptions = fields.some((field) => field.type === 'select' && field.required && !field.options?.length);
     const firstPairValue = String(form.data[uniquePairConstraint?.firstField ?? ''] ?? '')
         .trim()
@@ -258,14 +273,17 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                                         // Base UI clears an unmatched query when the popup closes. Keep free-typed values in the field.
                                                         if (next === '' && eventDetails.reason === 'input-clear' && isCustomText) return;
 
-                                                        form.setData(field.name, next);
+                                                        form.setData(field.name, field.capitalizeFirstLetter ? capitalizeFirstLetter(next) : next);
                                                         form.clearErrors(field.name);
                                                         clearPairErrors(field.name);
                                                     }}
                                                     onValueChange={(suggestion) => {
                                                         if (!suggestion) return;
 
-                                                        form.setData(field.name, suggestion.value);
+                                                        form.setData(
+                                                            field.name,
+                                                            field.capitalizeFirstLetter ? capitalizeFirstLetter(suggestion.value) : suggestion.value,
+                                                        );
                                                         form.clearErrors(field.name);
                                                         clearPairErrors(field.name);
                                                     }}
@@ -315,9 +333,11 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                                 id={field.name}
                                                 name={field.name}
                                                 type={field.type ?? 'text'}
+                                                className={field.name === 'fine_per_day' ? 'hide-number-spinner' : undefined}
                                                 value={String(value)}
                                                 required={field.required}
                                                 disabled={field.disabled}
+                                                readOnly={field.readOnly}
                                                 pattern={field.pattern}
                                                 title={field.title}
                                                 autoComplete={field.autoComplete}

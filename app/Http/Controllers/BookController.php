@@ -22,7 +22,7 @@ class BookController extends Controller
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
         ]);
-        $search = isset($validated['search']) ? trim(strip_tags($validated['search'])) : null;
+        $search = $this->service->normalizeSearch($validated['search'] ?? null);
 
         return Inertia::render('books/index', [
             'books' => $this->service->index($search),
@@ -37,7 +37,7 @@ class BookController extends Controller
             'search' => ['nullable', 'string', 'max:255'],
         ]);
         $type = $validated['type'] ?? 'books';
-        $search = isset($validated['search']) ? trim(strip_tags($validated['search'])) : null;
+        $search = $this->service->normalizeSearch($validated['search'] ?? null);
 
         return Inertia::render('books/index', [
             'records' => $this->service->archivedRecords($type, $search),
@@ -65,14 +65,7 @@ class BookController extends Controller
 
     public function create(): Response
     {
-        $bookCodeOptions = $this->service->nextAvailableBookCodes(5);
-
-        return Inertia::render('books/form', [
-            'publishers' => $this->service->publishers(),
-            'suggestedBookCode' => $bookCodeOptions[0],
-            'bookCodeOptions' => $bookCodeOptions,
-            ...$this->formSuggestions(),
-        ]);
+        return Inertia::render('books/form', $this->service->createFormData());
     }
 
     public function store(StoreBookRequest $request): RedirectResponse
@@ -89,13 +82,7 @@ class BookController extends Controller
 
     public function edit(Book $book): Response
     {
-        $book->load('publisher:id,publisher_name');
-
-        return Inertia::render('books/form', [
-            'book' => $book,
-            'publishers' => $this->service->publishers($book->publisher),
-            ...$this->formSuggestions($book),
-        ]);
+        return Inertia::render('books/form', $this->service->editFormData($book));
     }
 
     public function update(UpdateBookRequest $request, Book $book): RedirectResponse
@@ -103,44 +90,6 @@ class BookController extends Controller
         $this->service->update($book, $request->validated());
 
         return redirect()->route('books.index')->with('success', 'Book updated.');
-    }
-
-    public function destroy(Book $book): RedirectResponse
-    {
-        $this->service->delete($book);
-
-        return redirect()->route('books.index')->with('success', 'Book deleted.');
-    }
-
-    private function formSuggestions(?Book $excludeBook = null): array
-    {
-        $books = Book::query()
-            ->select(['book_title', 'author_name'])
-            ->when($excludeBook, fn ($query) => $query->where('id', '!=', $excludeBook->getKey()))
-            ->orderBy('book_title')
-            ->orderBy('id')
-            ->get();
-
-        return [
-            'titleSuggestions' => $books
-                ->pluck('book_title')
-                ->unique(fn (string $title) => mb_strtolower($title, 'UTF-8'))
-                ->values()
-                ->all(),
-            'authorSuggestions' => $books
-                ->pluck('author_name')
-                ->unique(fn (string $author) => mb_strtolower($author, 'UTF-8'))
-                ->values()
-                ->all(),
-            'existingBookPairs' => $books
-                ->unique(fn (Book $book) => mb_strtolower($book->book_title, 'UTF-8')."\0".mb_strtolower($book->author_name, 'UTF-8'))
-                ->map(fn (Book $book) => [
-                    'title' => $book->book_title,
-                    'author' => $book->author_name,
-                ])
-                ->values()
-                ->all(),
-        ];
     }
 
 }

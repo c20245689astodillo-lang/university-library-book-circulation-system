@@ -65,11 +65,23 @@ flowchart LR
 | User access and account records | Laravel authentication and user accounts |
 | Interface pages | Inertia pages for books, loans, and authentication |
 
-Each publisher can have many books. Each book and student can have many loans. Each loan can have one fine.
+The Eloquent models define fillable domain attributes and relationships matching the schema:
+
+| Model | Fillable attributes | Relationships |
+| --- | --- | --- |
+| `Student` | `student_number`, `student_name`, `student_email` | `loans hasMany`; `fines hasManyThrough` |
+| `Publisher` | `publisher_name` | `books hasMany` |
+| `Book` | `publisher_id`, `book_isbn`, `book_title`, `author_name` | `publisher belongsTo`; `loans hasMany` |
+| `Loan` | `student_id`, `book_id`, issue/due/return dates, `fine_per_day` | `student belongsTo`; `book belongsTo`; `fine hasOne` |
+| `Fine` | `loan_id`, `calculated_fine`, `payment_status` | `loan belongsTo` |
+
+The authentication `User` model has fillable `name`, `email`, and `password` attributes and a `student hasOne` relation keyed by email. `Loan` is the explicit association model for student-book circulation, so its dates and fine behavior stay on the loan rather than being hidden in a many-to-many pivot. Date, decimal, and archive timestamp casts are defined on the models where needed.
 
 ## 3NF normalization
 
-Assume `loan_id` identifies one loan. In `library_raw_loans`, each row combines one loan with student, book, publisher, and optional fine details. Student, book, and publisher facts repeat across loan rows, while fine fields are empty for loans without a fine. The main functional dependencies are:
+The assigned flat relation is represented as `library_raw_loans(loan_id, student_number, student_name, student_email, book_isbn, book_title, author_name, publisher_name, issue_date, due_date, return_date, fine_per_day, calculated_fine, payment_status)`, with one book circulation per row. If the source spreadsheet stores several books in numbered column groups, each populated group must first be unpivoted into its own single-book circulation row and loan identifier; those repeated column groups are the 1NF violation. In the row-based relation, values are atomic, but student, book, and publisher facts repeat across rows, while fine fields are empty for loans without a fine.
+
+Assume `loan_id` identifies one loan. The main functional dependencies are:
 
 - `loan_id -> student_number, book_isbn, issue_date, due_date, return_date, fine_per_day`
 - `student_number -> student_name, student_email`
@@ -77,19 +89,19 @@ Assume `loan_id` identifies one loan. In `library_raw_loans`, each row combines 
 - `publisher_name -> publisher identity`
 - For a loan with a fine, `loan_id -> calculated_fine, payment_status`
 
-The raw row has atomic values and one loan identifier, so there are no partial dependencies on part of a composite key. It is still redundant: student and book details repeat each time the same student or book appears in another loan. There are also transitive dependencies through `student_number` and `book_isbn`. Moving those facts into their own tables removes the transitive dependencies and produces the 3NF schema below.
+After any numbered repeating groups are unpivoted, the raw row has atomic values and one loan identifier, so there are no partial dependencies on part of a composite key. It is still redundant: student and book details repeat each time the same student or book appears in another loan. There are also transitive dependencies through `student_number` and `book_isbn`. Moving those facts into their own tables removes the transitive dependencies and produces the 3NF schema below.
 
 The decomposition keeps those facts with their own key and links them with foreign keys:
 
-| Table | Key data | Relationship |
-| --- | --- | --- |
-| `students` | `student_number`, name, email | Has many loans |
-| `publishers` | Publisher name | Has many books |
-| `books` | ISBN, title, author, publisher ID | Belongs to a publisher; has many loans |
-| `loans` | Student ID, book ID, issue/due/return dates, daily fine rate | Belongs to a student and a book; has one fine |
-| `fines` | Loan ID, calculated fine, payment status | Belongs to one loan; loan ID is unique |
+| Table | Flat-row attributes moved here | Keys and constraints | Relationship |
+| --- | --- | --- | --- |
+| `students` | `student_number`, `student_name`, `student_email` | `id` primary key; `student_number` and `student_email` unique | Has many loans |
+| `publishers` | `publisher_name` | `id` primary key; `publisher_name` unique | Has many books |
+| `books` | `book_isbn`, `book_title`, `author_name`, publisher reference | `id` primary key; unique `book_isbn`; `publisher_id` foreign key with delete restricted; index on `book_title` | Belongs to a publisher; has many loans |
+| `loans` | Loan identifier (stored as `id`), student/book references, issue/due/return dates, `fine_per_day` | `id` primary key; `student_id` foreign key with cascade delete; `book_id` foreign key with delete restricted; index on (`student_id`, `return_date`) | Belongs to a student and a book; has one fine |
+| `fines` | `calculated_fine`, `payment_status` | `id` primary key; unique `loan_id` foreign key with cascade delete; index on `payment_status` | Belongs to one loan |
 
-This removes student, book, and publisher descriptions from repeated loan rows and stores fine details separately. The five domain tables are the normalized schema; Laravel's user, cache, and queue tables support the application framework.
+The five domain tables are created by the Laravel migrations in `database/migrations`. Their primary keys, unique constraints, foreign keys, delete behavior, and lookup indexes enforce the normalized relationships. Student, book, and publisher descriptions no longer repeat in loan rows, and fine details are stored separately. Laravel's user, cache, and queue tables support the application framework and are outside the five-table domain schema count.
 
 ```mermaid
 erDiagram
@@ -103,15 +115,15 @@ erDiagram
 
 `Book` and `Loan` are the only primary resource controllers and the only domain Form Request pairs. Student, publisher, and fine tables remain normalized support records: registration synchronizes students, the seeder supplies publishers, and loan updates manage fine status.
 
-`BookController` and `LoanController` provide paginated indexes, creation pages, and store/update actions. Their dedicated Form Requests validate inputs; `BookService` handles book sanitization and title-casing, while `LoanService` handles circulation transactions, fine calculation and payment status, and the unpaid-fine borrowing limit. Student email addresses are trimmed and stored in lowercase by `StudentService`.
+`BookController` and `LoanController` provide the required `index`, `create`, `store`, and `update` resource actions. Their indexes paginate ten records and eager-load publisher details for books and student, book, and fine details for loans. Create/edit dependencies are assembled by their services, and the Form Requests delegate validated store/update data to those services. `StoreBookRequest` and `UpdateBookRequest` validate book codes, titles, authors, publishers, and duplicate catalog entries with field-specific messages; `StoreLoanRequest` and `UpdateLoanRequest` validate student/book references, issue/due/return dates, and fine payment status with custom messages. The registered `BookPolicy` and `LoanPolicy` allow authenticated creation and restrict updates to active records. `BookService` handles book sanitization and title-casing; `LoanService` handles circulation transactions, dashboard statistics, fine calculation and payment status, and the unpaid-fine borrowing limit. `StudentService` handles account creation, profile/password updates, email verification, student record synchronization, and lowercase email storage.
 
 
 ## Main application flow
 
 1. A user visits an Inertia React page. Authenticated resource routes send the request to the matching controller.
 2. Store and update actions use their Form Requests for authorization and validation, then pass validated data to the matching service.
-3. The service sanitizes data and applies the business rules before saving through Eloquent models.
-4. Loan creation checks the student's unpaid fine total. Returning or updating a loan recalculates its fine from overdue days and the daily rate in the same transaction.
+3. Services sanitize data, apply business rules, run transactions, and persist through Eloquent models. Controllers and routes handle request/response flow without domain calculations or direct resource writes.
+4. Loan creation checks the student's unpaid fine total and is rejected when that total exceeds PHP 500. Returning or updating a loan recalculates `calculated_fine = max(0, return_date - due_date in days) * fine_per_day`, rounded to two decimals, in the same transaction.
 5. The controller renders the resulting page or redirects back to the resource list.
 
 Registration validates and creates a user account, then `StudentService` creates or synchronizes its student record before the user is signed in.

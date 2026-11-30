@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Models\Book;
+use App\Models\User;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,7 +12,10 @@ class UpdateBookRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        $book = $this->route('book');
+
+        return $user instanceof User && $book instanceof Book && $user->can('update', $book);
     }
 
     protected function prepareForValidation(): void
@@ -22,13 +26,22 @@ class UpdateBookRequest extends FormRequest
             if (is_string($value)) {
                 $normalized = trim(strip_tags($value));
 
-                if ($field === 'book_title') {
-                    $normalized = mb_convert_case($normalized, MB_CASE_TITLE, 'UTF-8');
+                if (in_array($field, ['publisher_name', 'book_title', 'author_name'], true)) {
+                    $normalized = $this->capitalizeFirstLetter($normalized);
                 }
 
                 $this->merge([$field => $field === 'book_isbn' ? strtoupper($normalized) : $normalized]);
             }
         }
+    }
+
+    private function capitalizeFirstLetter(string $value): string
+    {
+        return preg_replace_callback(
+            '~^([^\p{L}]*)(\p{L})~u',
+            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8'),
+            $value,
+        ) ?? $value;
     }
 
     public function rules(): array
@@ -37,7 +50,7 @@ class UpdateBookRequest extends FormRequest
 
         return [
             'publisher_id' => ['nullable', 'integer', Rule::exists('publishers', 'id')],
-            'publisher_name' => ['required_without:publisher_id', 'nullable', 'string', 'max:255'],
+            'publisher_name' => ['required_without:publisher_id', 'nullable', 'string', 'max:255', $this->publisherNameRule()],
             'book_isbn' => [
                 'required', 'string', 'max:20', 'regex:/^(?:[0-9]{1,3}-[0-9]{1,4}|[0-9]+(?:-[0-9]+)*(?:-?X)?)$/i',
                 $this->isbnRule(),
@@ -112,6 +125,12 @@ class UpdateBookRequest extends FormRequest
                 return;
             }
 
+            if (preg_match('~\p{N}~u', $value) === 1) {
+                $fail('Author names cannot contain numbers.');
+
+                return;
+            }
+
             if (preg_match('~^[\p{L}\p{M}]+(?:[ .,\x27\x{2019}\-]+[\p{L}\p{M}]+)*\.?$~u', $value) !== 1) {
                 $fail('Enter an author name using letters, spaces, and common name punctuation only.');
 
@@ -137,8 +156,20 @@ class UpdateBookRequest extends FormRequest
                 return;
             }
 
-            if (preg_match('~^[\p{L}\p{M}\p{N}\s.,:;!?&\x27\x{2019}"()\[\]/_#@+\-]+$~u', $value) !== 1) {
-                $fail('Use letters, numbers, spaces, and common title punctuation only.');
+            if (preg_match('~\p{N}~u', $value) === 1) {
+                $fail('Book titles cannot contain numbers.');
+
+                return;
+            }
+
+            if (preg_match('~^[\p{L}\p{M}\s.,:;!?&\x27\x{2019}"()\[\]/_#@+\-]+$~u', $value) !== 1) {
+                $fail('Use letters, spaces, and common title punctuation only.');
+
+                return;
+            }
+
+            if (preg_match('~\p{L}~u', $value) !== 1) {
+                $fail('Book titles must contain at least one letter.');
 
                 return;
             }
@@ -163,6 +194,56 @@ class UpdateBookRequest extends FormRequest
 
             if ($this->hasSuspiciousLetterSequence($value)) {
                 $fail('The title contains an unusual letter sequence; check it for typing errors.');
+
+                return;
+            }
+
+            if ($this->hasScrambledTitleWord($value)) {
+                $fail('The title contains a scrambled-looking word; enter recognizable book title words.');
+            }
+        };
+    }
+
+    private function hasScrambledTitleWord(string $value): bool
+    {
+        $words = preg_split('~[^A-Za-z]+~', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($words as $word) {
+            if (strlen($word) >= 7 && preg_match('~j[bcdfghjklmnpqrstvwxyz]~i', $word) === 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function publisherNameRule(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            if (! is_string($value) || $value === '') {
+                return;
+            }
+
+            if (preg_match('~\p{N}~u', $value) === 1) {
+                $fail('Publisher names cannot contain numbers.');
+
+                return;
+            }
+
+            if (preg_match('~^[\p{L}\p{M}]+(?:[ .,&\x27\x{2019}()/\-]+[\p{L}\p{M}]+)*\.?$~u', $value) !== 1) {
+                $fail('Enter a publisher name using letters and common publisher punctuation only.');
+
+                return;
+            }
+
+            if (preg_match('~(\p{L})\1{4,}~iu', $value) === 1) {
+                $fail('Publisher names cannot contain five or more repeated letters.');
+
+                return;
+            }
+
+            if ($this->hasSuspiciousLetterSequence($value)) {
+                $fail('The publisher name contains an unusual letter sequence; check it for typing errors.');
             }
         };
     }
@@ -206,8 +287,16 @@ class UpdateBookRequest extends FormRequest
                 return true;
             }
 
-            if (preg_match('~[bcdfghjklmnpqrstvwxz]{6,}~i', $word) === 1) {
-                return true;
+            $clusterWord = preg_replace('~^mc(?=[a-z])~i', 'mc-', $word) ?? $word;
+
+            if (preg_match_all('~[bcdfghjklmnpqrstvwxz]{3,}~i', $clusterWord, $matches) > 0) {
+                $commonClusters = ['chr', 'cks', 'ckw', 'cts', 'ght', 'ksh', 'lch', 'lds', 'lfs', 'lks', 'lls', 'lms', 'lps', 'lts', 'lth', 'mpl', 'mpt', 'mpst', 'nch', 'nds', 'ngl', 'ngs', 'ngst', 'ngth', 'ngths', 'nks', 'nps', 'ntr', 'ntl', 'nts', 'ppl', 'phr', 'rch', 'rds', 'rks', 'rld', 'rms', 'rns', 'rps', 'rst', 'rth', 'rths', 'rts', 'sch', 'schm', 'schw', 'scr', 'shr', 'sph', 'spl', 'spr', 'str', 'sts', 'tch', 'thr', 'xth'];
+
+                foreach ($matches[0] as $cluster) {
+                    if (! in_array(strtolower($cluster), $commonClusters, true)) {
+                        return true;
+                    }
+                }
             }
         }
 

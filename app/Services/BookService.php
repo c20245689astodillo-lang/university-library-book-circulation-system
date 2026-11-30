@@ -19,6 +19,8 @@ class BookService
 
     public function index(?string $search = null): LengthAwarePaginator
     {
+        $search = $this->normalizeSearch($search);
+
         return Book::query()
             ->select(['id', 'publisher_id', 'book_isbn', 'book_title', 'author_name'])
             ->with('publisher:id,publisher_name')
@@ -40,7 +42,7 @@ class BookService
 
     public function archivedRecords(string $type, ?string $search = null): LengthAwarePaginator
     {
-        $search = $search !== null && $search !== '' ? $search : null;
+        $search = $this->normalizeSearch($search);
 
         return match ($type) {
             'books' => Book::query()
@@ -102,6 +104,67 @@ class BookService
             ->when($currentPublisher, fn ($query) => $query->orWhere('id', $currentPublisher->getKey()))
             ->orderBy('publisher_name')
             ->get(['id', 'publisher_name']);
+    }
+
+    public function normalizeSearch(?string $search): ?string
+    {
+        $search = $search === null ? null : trim(strip_tags($search));
+
+        return $search !== '' ? $search : null;
+    }
+
+    public function createFormData(): array
+    {
+        $bookCodeOptions = $this->nextAvailableBookCodes(5);
+
+        return [
+            'publishers' => $this->publishers(),
+            'suggestedBookCode' => $bookCodeOptions[0],
+            'bookCodeOptions' => $bookCodeOptions,
+            ...$this->formSuggestions(),
+        ];
+    }
+
+    public function editFormData(Book $book): array
+    {
+        $book = $this->show($book);
+
+        return [
+            'book' => $book,
+            'publishers' => $this->publishers($book->publisher),
+            ...$this->formSuggestions($book),
+        ];
+    }
+
+    private function formSuggestions(?Book $excludeBook = null): array
+    {
+        $books = Book::query()
+            ->select(['book_title', 'author_name'])
+            ->when($excludeBook, fn ($query) => $query->where('id', '!=', $excludeBook->getKey()))
+            ->orderBy('book_title')
+            ->orderBy('id')
+            ->get();
+
+        return [
+            'titleSuggestions' => $books
+                ->pluck('book_title')
+                ->unique(fn (string $title) => mb_strtolower($title, 'UTF-8'))
+                ->values()
+                ->all(),
+            'authorSuggestions' => $books
+                ->pluck('author_name')
+                ->unique(fn (string $author) => mb_strtolower($author, 'UTF-8'))
+                ->values()
+                ->all(),
+            'existingBookPairs' => $books
+                ->unique(fn (Book $book) => mb_strtolower($book->book_title, 'UTF-8')."\0".mb_strtolower($book->author_name, 'UTF-8'))
+                ->map(fn (Book $book) => [
+                    'title' => $book->book_title,
+                    'author' => $book->author_name,
+                ])
+                ->values()
+                ->all(),
+        ];
     }
 
     public function nextAvailableBookCodes(int $limit = 5): array
@@ -223,24 +286,10 @@ class BookService
             $this->assertUniqueTitleAuthorPair($data, $lockedBook->getKey());
             $publisher = $this->resolvePublisher($data, (int) $lockedBook->publisher_id);
             unset($data['publisher_id'], $data['publisher_name']);
+            unset($data['book_isbn']);
             $data['publisher_id'] = $publisher->getKey();
 
             return $lockedBook->update($data);
-        });
-    }
-
-    public function delete(Book $book): void
-    {
-        DB::transaction(function () use ($book): void {
-            $lockedBook = Book::query()->lockForUpdate()->findOrFail($book->getKey());
-
-            if ($this->hasLoans($lockedBook)) {
-                throw ValidationException::withMessages([
-                    'book' => 'This book cannot be deleted because it has loan records.',
-                ]);
-            }
-
-            $lockedBook->delete();
         });
     }
 
@@ -252,11 +301,22 @@ class BookService
             }
         }
 
-        if (isset($data['book_title'])) {
-            $data['book_title'] = mb_convert_case($data['book_title'], MB_CASE_TITLE, 'UTF-8');
+        foreach (['publisher_name', 'book_title', 'author_name'] as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $data[$field] = $this->capitalizeFirstLetter($data[$field]);
+            }
         }
 
         return $data;
+    }
+
+    private function capitalizeFirstLetter(string $value): string
+    {
+        return preg_replace_callback(
+            '~^([^\p{L}]*)(\p{L})~u',
+            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8'),
+            $value,
+        ) ?? $value;
     }
 
     private function resolvePublisher(array $data, ?int $currentPublisherId = null): Publisher

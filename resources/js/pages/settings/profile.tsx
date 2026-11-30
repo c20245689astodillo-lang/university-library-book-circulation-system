@@ -2,7 +2,6 @@ import { type BreadcrumbItem, type SharedData } from '@/types';
 import { Head, Link, useForm, usePage } from '@inertiajs/react';
 import { FormEventHandler } from 'react';
 
-import DeleteUser from '@/components/delete-user';
 import HeadingSmall from '@/components/heading-small';
 import InputError from '@/components/input-error';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -94,8 +93,6 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                         </CardFooter>
                     </form>
                 </Card>
-
-                <DeleteUser />
             </SettingsLayout>
         </AppLayout>
     );

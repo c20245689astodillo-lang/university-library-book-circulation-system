@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 
 use App\Models\Loan;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,7 +15,10 @@ class UpdateLoanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+        $loan = $this->route('loan');
+
+        return $user instanceof User && $loan instanceof Loan && $user->can('update', $loan);
     }
 
     public function rules(): array

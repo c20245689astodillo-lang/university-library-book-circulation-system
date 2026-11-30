@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Loan;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,7 +14,9 @@ class StoreLoanRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true;
+        $user = $this->user();
+
+        return $user instanceof User && $user->can('create', Loan::class);
     }
 
     public function rules(): array

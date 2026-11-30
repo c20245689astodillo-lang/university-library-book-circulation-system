@@ -13,7 +13,7 @@ type Loan = {
     fine?: { calculated_fine: string | number; payment_status: 'unpaid' | 'paid' } | null;
 };
 
-type Props = { loan?: Loan; students: StudentOption[]; books: BookOption[]; today: string; bookEmptyMessage: string };
+type Props = { loan?: Loan; students: StudentOption[]; books: BookOption[]; today: string; defaultFinePerDay: number; bookEmptyMessage: string };
 
 function addDays(date: string, days: number): string {
     const result = new Date(`${date}T00:00:00Z`);
@@ -22,7 +22,7 @@ function addDays(date: string, days: number): string {
     return result.toISOString().slice(0, 10);
 }
 
-export default function LoanForm({ loan, students, books, today, bookEmptyMessage }: Props) {
+export default function LoanForm({ loan, students, books, today, defaultFinePerDay, bookEmptyMessage }: Props) {
     const editing = Boolean(loan);
     const path = '/loans';
     const action = loan ? `${path}/${loan.id}` : path;
@@ -33,7 +33,7 @@ export default function LoanForm({ loan, students, books, today, bookEmptyMessag
         issue_date: initialIssueDate,
         due_date: loan?.due_date ?? addDays(initialIssueDate, 10),
         return_date: loan?.return_date ?? '',
-        fine_per_day: loan?.fine_per_day ?? 0,
+        fine_per_day: defaultFinePerDay,
         ...(loan?.fine ? { payment_status: loan.fine.payment_status } : {}),
     };
     const fields: FormField[] = [
@@ -89,7 +89,7 @@ export default function LoanForm({ loan, students, books, today, bookEmptyMessag
             max: today,
             todayAction: { label: 'Mark returned today', value: today, disabledUntilField: 'issue_date' },
         },
-        { name: 'fine_per_day', label: 'Fine per overdue day', type: 'number', required: true, max: 999999.99, decimalPlaces: 2 },
+        { name: 'fine_per_day', label: 'Fine per overdue day', type: 'number', required: true, disabled: true, max: 999999.99, decimalPlaces: 2 },
         ...(loan?.fine
             ? [{
                   name: 'payment_status',
