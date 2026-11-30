@@ -3,24 +3,18 @@
 namespace App\Services;
 
 use App\Models\Book;
-use App\Models\Fine;
 use App\Models\Loan;
 use App\Models\Publisher;
-use App\Models\Student;
+use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class BookService
 {
-    public function __construct(
-        private StudentService $students,
-        private PublisherService $publishers,
-        private LoanService $loans,
-        private FineService $fines,
-    ) {
+    public function __construct(private LoanService $loans)
+    {
     }
 
     public function index(?string $search = null): LengthAwarePaginator
@@ -65,30 +59,6 @@ class BookService
                     'details' => trim($book->book_isbn.' | '.$book->author_name.' | '.($book->publisher?->publisher_name ?? '')),
                     'archived_at' => $book->archived_at?->toDateString(),
                 ]),
-            'students' => Student::query()
-                ->whereNotNull('archived_at')
-                ->when($search, fn ($query) => $query->where(function ($query) use ($search): void {
-                    $query->where('student_number', 'like', '%'.$search.'%')
-                        ->orWhere('student_name', 'like', '%'.$search.'%')
-                        ->orWhere('student_email', 'like', '%'.$search.'%');
-                }))
-                ->latest('archived_at')->latest('id')->paginate(10)->through(fn (Student $student) => [
-                    'id' => $student->id,
-                    'type' => 'students',
-                    'name' => $student->student_name,
-                    'details' => $student->student_number.' | '.$student->student_email,
-                    'archived_at' => $student->archived_at?->toDateString(),
-                ]),
-            'publishers' => Publisher::query()
-                ->whereNotNull('archived_at')
-                ->when($search, fn ($query) => $query->where('publisher_name', 'like', '%'.$search.'%'))
-                ->latest('archived_at')->latest('id')->paginate(10)->through(fn (Publisher $publisher) => [
-                    'id' => $publisher->id,
-                    'type' => 'publishers',
-                    'name' => $publisher->publisher_name,
-                    'details' => 'Publisher',
-                    'archived_at' => $publisher->archived_at?->toDateString(),
-                ]),
             'loans' => Loan::query()
                 ->with(['student:id,student_number,student_name', 'book:id,book_isbn,book_title'])
                 ->whereNotNull('archived_at')
@@ -103,64 +73,26 @@ class BookService
                     'details' => trim(($loan->student?->student_name ?? 'Unknown student').' ('.$loan->student?->student_number.') | Issued '.$loan->issue_date?->toDateString().' | Returned '.$loan->return_date?->toDateString()),
                     'archived_at' => $loan->archived_at?->toDateString(),
                 ]),
-            'fines' => Fine::query()
-                ->with(['loan.student:id,student_number,student_name', 'loan.book:id,book_isbn,book_title'])
-                ->whereNotNull('archived_at')
-                ->when($search, fn ($query) => $query->where(function ($query) use ($search): void {
-                    $query->where('payment_status', 'like', '%'.$search.'%')
-                        ->orWhere('calculated_fine', 'like', '%'.$search.'%')
-                        ->orWhereHas('loan.student', fn ($student) => $student->where('student_number', 'like', '%'.$search.'%')->orWhere('student_name', 'like', '%'.$search.'%'))
-                        ->orWhereHas('loan.book', fn ($book) => $book->where('book_isbn', 'like', '%'.$search.'%')->orWhere('book_title', 'like', '%'.$search.'%'));
-                }))
-                ->latest('archived_at')->latest('id')->paginate(10)->through(fn (Fine $fine) => [
-                    'id' => $fine->id,
-                    'type' => 'fines',
-                    'name' => 'PHP '.number_format((float) $fine->calculated_fine, 2).' fine',
-                    'details' => trim(($fine->loan?->student?->student_name ?? 'Unknown student').' | '.($fine->loan?->book?->book_title ?? 'Unknown book').' | '.ucfirst($fine->payment_status)),
-                    'archived_at' => $fine->archived_at?->toDateString(),
-                ]),
             default => throw ValidationException::withMessages(['type' => 'Choose a valid archive category.']),
         };
     }
 
     public function archiveRecord(string $type, int $id): void
     {
-        $record = $this->findArchiveRecord($type, $id);
-
         switch ($type) {
-            case 'books': $this->archive($record); break;
-            case 'students': $this->students->archive($record); break;
-            case 'publishers': $this->publishers->archive($record); break;
-            case 'loans': $this->loans->archive($record); break;
-            case 'fines': $this->fines->archive($record); break;
+            case 'books': $this->archive(Book::query()->findOrFail($id)); break;
+            case 'loans': $this->loans->archive(Loan::query()->findOrFail($id)); break;
+            default: abort(404);
         }
     }
 
     public function restoreRecord(string $type, int $id): void
     {
-        $record = $this->findArchiveRecord($type, $id);
-
         switch ($type) {
-            case 'books': $this->restore($record); break;
-            case 'students': $this->students->restore($record); break;
-            case 'publishers': $this->publishers->restore($record); break;
-            case 'loans': $this->loans->restore($record); break;
-            case 'fines': $this->fines->restore($record); break;
+            case 'books': $this->restore(Book::query()->findOrFail($id)); break;
+            case 'loans': $this->loans->restore(Loan::query()->findOrFail($id)); break;
+            default: abort(404);
         }
-    }
-
-    private function findArchiveRecord(string $type, int $id): Model
-    {
-        $model = match ($type) {
-            'books' => Book::class,
-            'students' => Student::class,
-            'publishers' => Publisher::class,
-            'loans' => Loan::class,
-            'fines' => Fine::class,
-            default => abort(404),
-        };
-
-        return $model::query()->findOrFail($id);
     }
 
     public function publishers(?Publisher $currentPublisher = null): Collection
@@ -220,15 +152,13 @@ class BookService
 
         return DB::transaction(function () use ($data, $selectedCode): Book {
             // Lock one shared row so simultaneous creates keep codes and title-author pairs unique.
-            Publisher::query()->orderBy('id')->lockForUpdate()->firstOrFail();
-            $this->assertUniqueTitleAuthorPair($data);
-            $publisher = Publisher::query()->whereKey($data['publisher_id'])->lockForUpdate()->firstOrFail();
-
-            if ($publisher->archived_at !== null) {
-                throw ValidationException::withMessages([
-                    'publisher_id' => 'Choose an active publisher for a new book.',
-                ]);
+            if (! Publisher::query()->orderBy('id')->lockForUpdate()->first()) {
+                User::query()->orderBy('id')->lockForUpdate()->firstOrFail();
             }
+            $this->assertUniqueTitleAuthorPair($data);
+            $publisher = $this->resolvePublisher($data);
+            unset($data['publisher_id'], $data['publisher_name']);
+            $data['publisher_id'] = $publisher->getKey();
 
             $availableCodes = $this->nextAvailableBookCodes();
 
@@ -291,17 +221,9 @@ class BookService
             Publisher::query()->orderBy('id')->lockForUpdate()->firstOrFail();
             $lockedBook = Book::query()->lockForUpdate()->findOrFail($book->getKey());
             $this->assertUniqueTitleAuthorPair($data, $lockedBook->getKey());
-            $publisherId = $data['publisher_id'] ?? $lockedBook->publisher_id;
-
-            if ((int) $publisherId !== (int) $lockedBook->publisher_id) {
-                $publisher = Publisher::query()->whereKey($publisherId)->lockForUpdate()->firstOrFail();
-
-                if ($publisher->archived_at !== null) {
-                    throw ValidationException::withMessages([
-                        'publisher_id' => 'Choose an active publisher for this book.',
-                    ]);
-                }
-            }
+            $publisher = $this->resolvePublisher($data, (int) $lockedBook->publisher_id);
+            unset($data['publisher_id'], $data['publisher_name']);
+            $data['publisher_id'] = $publisher->getKey();
 
             return $lockedBook->update($data);
         });
@@ -335,6 +257,39 @@ class BookService
         }
 
         return $data;
+    }
+
+    private function resolvePublisher(array $data, ?int $currentPublisherId = null): Publisher
+    {
+        $publisherName = trim((string) ($data['publisher_name'] ?? ''));
+
+        if ($publisherName !== '') {
+            $publisher = Publisher::query()
+                ->whereRaw('LOWER(publisher_name) = ?', [mb_strtolower($publisherName, 'UTF-8')])
+                ->lockForUpdate()
+                ->first();
+
+            $publisher ??= Publisher::query()->create(['publisher_name' => $publisherName]);
+            $errorField = 'publisher_name';
+        } elseif (isset($data['publisher_id'])) {
+            $publisher = Publisher::query()->lockForUpdate()->findOrFail($data['publisher_id']);
+            $errorField = 'publisher_id';
+        } elseif ($currentPublisherId !== null) {
+            $publisher = Publisher::query()->lockForUpdate()->findOrFail($currentPublisherId);
+            $errorField = 'publisher_name';
+        } else {
+            throw ValidationException::withMessages([
+                'publisher_name' => 'Choose an existing publisher or type a new publisher name.',
+            ]);
+        }
+
+        if ($publisher->archived_at !== null && $publisher->getKey() !== $currentPublisherId) {
+            throw ValidationException::withMessages([
+                $errorField => 'Choose an active publisher or enter a new publisher name.',
+            ]);
+        }
+
+        return $publisher;
     }
 
     private function assertUniqueTitleAuthorPair(array $data, ?int $exceptBookId = null): void

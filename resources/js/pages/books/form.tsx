@@ -6,6 +6,7 @@ type Book = {
     book_isbn: string;
     book_title: string;
     author_name: string;
+    publisher?: Publisher | null;
 };
 
 type Publisher = { id: number; publisher_name: string };
@@ -33,18 +34,20 @@ export default function BookForm({
     const path = '/books';
     const action = book ? `${path}/${book.id}` : path;
     const values: Record<string, FormValue> = {
-        publisher_id: book?.publisher_id ?? '',
+        publisher_name: book?.publisher?.publisher_name ?? '',
         book_isbn: book?.book_isbn ?? suggestedBookCode ?? '',
         book_title: book?.book_title ?? '',
         author_name: book?.author_name ?? '',
     };
     const fields: FormField[] = [
         {
-            name: 'publisher_id',
+            name: 'publisher_name',
             label: 'Publisher',
-            type: 'select',
+            type: 'autocomplete',
             required: true,
-            options: publishers.map((publisher) => ({ value: publisher.id, label: publisher.publisher_name })),
+            maxLength: 255,
+            suggestions: publishers.map((publisher) => ({ value: publisher.publisher_name })),
+            suggestionGroupLabel: 'Existing publishers',
         },
         {
             name: 'book_isbn',

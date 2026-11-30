@@ -11,7 +11,7 @@ type Book = {
     publisher: { publisher_name: string } | null;
 };
 
-type ArchiveType = 'books' | 'students' | 'publishers' | 'loans' | 'fines';
+type ArchiveType = 'books' | 'loans';
 type ArchivedRecord = { id: number; type: ArchiveType; name: string; details: string; archived_at: string };
 type Filters = { search?: string };
 type BooksPageProps =
@@ -20,10 +20,7 @@ type BooksPageProps =
 
 const archiveCategories: { type: ArchiveType; label: string }[] = [
     { type: 'books', label: 'Books' },
-    { type: 'students', label: 'Students' },
-    { type: 'publishers', label: 'Publishers' },
     { type: 'loans', label: 'Loans' },
-    { type: 'fines', label: 'Fines' },
 ];
 
 export default function BooksIndex(props: BooksPageProps) {

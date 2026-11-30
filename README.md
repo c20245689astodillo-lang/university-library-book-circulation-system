@@ -15,44 +15,30 @@ flowchart LR
     subgraph UI[Inertia React interface]
         Pages[Library pages]
         BookPages[Books: index, form, show]
-        StudentPages[Students: index, form, show]
-        PublisherPages[Publishers: index, form, show]
         LoanPages[Loans: index, form, show]
-        FinePages[Fines: index, form, show]
         AuthPages[Login, registration, verification, settings]
         Pages --> BookPages
-        Pages --> StudentPages
-        Pages --> PublisherPages
         Pages --> LoanPages
-        Pages --> FinePages
         Pages --> AuthPages
     end
 
     Pages --> Routes[Authenticated web routes]
     Routes --> BookController[BookController]
     Routes --> LoanController[LoanController]
-    Routes --> StudentController[StudentController]
-    Routes --> PublisherController[PublisherController]
-    Routes --> FineController[FineController]
     Routes --> AuthController[Laravel auth controllers]
 
     BookRequests[Store and Update Book Requests] -. validates .-> BookController
     LoanRequests[Store and Update Loan Requests] -. validates .-> LoanController
-    StudentRequests[Store and Update Student Requests] -. validates .-> StudentController
-
     BookController --> BookService[BookService]
     LoanController --> LoanService[LoanService]
-    StudentController --> StudentService[StudentService]
-    PublisherController --> PublisherService[PublisherService]
-    FineController --> FineService[FineService]
+    AuthController --> StudentService[StudentService]
 
     BookService --> BookModel[Book model]
+    BookService --> PublisherModel[Publisher model]
     LoanService --> LoanModel[Loan model]
+    LoanService --> StudentModel[Student model]
     LoanService --> FineModel[Fine model]
-    StudentService --> StudentModel[Student model]
     StudentService --> UserModel[User model]
-    PublisherService --> PublisherModel[Publisher model]
-    FineService --> FineModel
     AuthController --> UserModel
 
     BookModel --> Database[(Relational database)]
@@ -67,17 +53,17 @@ flowchart LR
 - **Form Requests** check authorization and validate submitted data.
 - **Services** contain circulation rules and coordinate database changes.
 - **Eloquent models** represent the library records and their relationships.
-- **Inertia React pages** under `resources/js/pages` provide index, form, and show interfaces for each resource, plus authentication and settings pages.
+- **Inertia React pages** under `resources/js/pages` provide index, form, and show interfaces for the two focus resources, plus authentication and settings pages.
 
 ## Library modules
 
 | Course reference concept | Library system equivalent |
 | --- | --- |
-| Warehouse operations and shipments | Loans, returns, and `LoanService` |
-| Billing records | Fines |
-| Cargo categories and companies | Publishers and students |
+| University library circulation | Loans, returns, and `LoanService` |
+| Late return tracking | Fines |
+| Catalog metadata and borrowers | Publishers and students |
 | User access and account records | Laravel authentication and user accounts |
-| Interface pages | Inertia pages for books, students, publishers, loans, fines, and authentication |
+| Interface pages | Inertia pages for books, loans, and authentication |
 
 Each publisher can have many books. Each book and student can have many loans. Each loan can have one fine.
 
@@ -115,7 +101,9 @@ erDiagram
 
 ## Required focus models
 
-`BookController` and `LoanController` provide paginated indexes, creation pages, and store/update actions. Their dedicated Form Requests validate inputs; `BookService` handles book sanitization and title-casing, while `LoanService` handles circulation transactions, fines, and the unpaid-fine borrowing limit. Student email addresses are trimmed and stored in lowercase by `StudentService`.
+`Book` and `Loan` are the only primary resource controllers and the only domain Form Request pairs. Student, publisher, and fine tables remain normalized support records: registration synchronizes students, the seeder supplies publishers, and loan updates manage fine status.
+
+`BookController` and `LoanController` provide paginated indexes, creation pages, and store/update actions. Their dedicated Form Requests validate inputs; `BookService` handles book sanitization and title-casing, while `LoanService` handles circulation transactions, fine calculation and payment status, and the unpaid-fine borrowing limit. Student email addresses are trimmed and stored in lowercase by `StudentService`.
 
 
 ## Main application flow
@@ -139,4 +127,6 @@ npm install
 npm run build
 ```
 
-For local development, start the Laravel and Vite servers with `composer run dev`.
+For local development, `composer run dev` starts Laravel, the queue listener, and Vite; open `http://127.0.0.1:8000`. `npm run dev` starts Vite only, so Laravel and MySQL must also be running.
+
+In EnvKit, the `.test` hostname resolves to port 80. Start Laravel with `php artisan serve --host=127.0.0.1 --port=80` and keep MySQL running to use `http://university-library-book-circulation-system.test`.

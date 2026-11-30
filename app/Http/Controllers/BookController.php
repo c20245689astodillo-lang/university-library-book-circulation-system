@@ -33,7 +33,7 @@ class BookController extends Controller
     public function archives(Request $request): Response
     {
         $validated = $request->validate([
-            'type' => ['nullable', 'string', 'in:books,students,publishers,loans,fines'],
+            'type' => ['nullable', 'string', 'in:books,loans'],
             'search' => ['nullable', 'string', 'max:255'],
         ]);
         $type = $validated['type'] ?? 'books';
@@ -49,7 +49,7 @@ class BookController extends Controller
 
     public function archiveRecord(string $type, int $id): RedirectResponse
     {
-        abort_unless(in_array($type, ['books', 'students', 'publishers', 'loans', 'fines'], true), 404);
+        abort_unless(in_array($type, ['books', 'loans'], true), 404);
         $this->service->archiveRecord($type, $id);
 
         return redirect()->route('archives.index', ['type' => $type])->with('success', ucfirst(rtrim($type, 's')).' archived.');
@@ -57,7 +57,7 @@ class BookController extends Controller
 
     public function restoreRecord(string $type, int $id): RedirectResponse
     {
-        abort_unless(in_array($type, ['books', 'students', 'publishers', 'loans', 'fines'], true), 404);
+        abort_unless(in_array($type, ['books', 'loans'], true), 404);
         $this->service->restoreRecord($type, $id);
 
         return redirect()->route('archives.index', ['type' => $type])->with('success', ucfirst(rtrim($type, 's')).' restored.');
@@ -89,6 +89,8 @@ class BookController extends Controller
 
     public function edit(Book $book): Response
     {
+        $book->load('publisher:id,publisher_name');
+
         return Inertia::render('books/form', [
             'book' => $book,
             'publishers' => $this->service->publishers($book->publisher),

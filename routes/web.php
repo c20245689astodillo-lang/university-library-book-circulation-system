@@ -1,14 +1,9 @@
 <?php
 
 use App\Http\Controllers\BookController;
-use App\Http\Controllers\FineController;
 use App\Http\Controllers\LoanController;
-use App\Http\Controllers\PublisherController;
-use App\Http\Controllers\StudentController;
 use App\Models\Book;
-use App\Models\Fine;
 use App\Models\Loan;
-use App\Models\Student;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -27,15 +22,12 @@ Route::middleware(['auth'])->group(function () {
             'today' => $today->toDateString(),
             'stats' => [
                 'books' => Book::query()->whereNull('archived_at')->count(),
-                'students' => Student::query()->whereNull('archived_at')->count(),
                 'activeLoans' => (clone $issuedLoans)->whereNull('archived_at')->count(),
                 'overdueLoans' => (clone $issuedLoans)->whereNull('archived_at')->whereDate('due_date', '<', $today)->count(),
                 'dueSoon' => (clone $issuedLoans)
                     ->whereNull('archived_at')
                     ->whereBetween('due_date', [$today, $today->copy()->addDays(3)])
                     ->count(),
-                'unpaidFines' => (float) Fine::query()->whereNull('archived_at')->where('payment_status', 'unpaid')->sum('calculated_fine'),
-                'unpaidFinesCount' => Fine::query()->whereNull('archived_at')->where('payment_status', 'unpaid')->count(),
             ],
             'recentLoans' => Loan::query()
                 ->with([
@@ -54,10 +46,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('archives/{type}/{id}/archive', [BookController::class, 'archiveRecord'])->name('archives.archive');
     Route::post('archives/{type}/{id}/restore', [BookController::class, 'restoreRecord'])->name('archives.restore');
     Route::resource('books', BookController::class);
-    Route::resource('students', StudentController::class);
-    Route::resource('publishers', PublisherController::class);
     Route::resource('loans', LoanController::class);
-    Route::resource('fines', FineController::class)->except(['create', 'store', 'destroy']);
 });
 
 require __DIR__.'/settings.php';

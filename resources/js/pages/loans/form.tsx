@@ -10,9 +10,10 @@ type Loan = {
     due_date: string;
     return_date: string | null;
     fine_per_day: string | number;
+    fine?: { calculated_fine: string | number; payment_status: 'unpaid' | 'paid' } | null;
 };
 
-type Props = { loan?: Loan; students: StudentOption[]; books: BookOption[]; today: string };
+type Props = { loan?: Loan; students: StudentOption[]; books: BookOption[]; today: string; bookEmptyMessage: string };
 
 function addDays(date: string, days: number): string {
     const result = new Date(`${date}T00:00:00Z`);
@@ -21,7 +22,7 @@ function addDays(date: string, days: number): string {
     return result.toISOString().slice(0, 10);
 }
 
-export default function LoanForm({ loan, students, books, today }: Props) {
+export default function LoanForm({ loan, students, books, today, bookEmptyMessage }: Props) {
     const editing = Boolean(loan);
     const path = '/loans';
     const action = loan ? `${path}/${loan.id}` : path;
@@ -33,6 +34,7 @@ export default function LoanForm({ loan, students, books, today }: Props) {
         due_date: loan?.due_date ?? addDays(initialIssueDate, 10),
         return_date: loan?.return_date ?? '',
         fine_per_day: loan?.fine_per_day ?? 0,
+        ...(loan?.fine ? { payment_status: loan.fine.payment_status } : {}),
     };
     const fields: FormField[] = [
         {
@@ -51,7 +53,7 @@ export default function LoanForm({ loan, students, books, today }: Props) {
             label: 'Book',
             type: 'select',
             required: true,
-            emptyMessage: 'No books are available; all are currently reserved or on loan.',
+            emptyMessage: bookEmptyMessage,
             options: books.map((book) => ({ value: book.id, label: `${book.book_title} (${book.book_isbn})` })),
         },
         {
@@ -88,6 +90,19 @@ export default function LoanForm({ loan, students, books, today }: Props) {
             todayAction: { label: 'Mark returned today', value: today, disabledUntilField: 'issue_date' },
         },
         { name: 'fine_per_day', label: 'Fine per overdue day', type: 'number', required: true, max: 999999.99, decimalPlaces: 2 },
+        ...(loan?.fine
+            ? [{
+                  name: 'payment_status',
+                  label: 'Fine payment status',
+                  type: 'select' as const,
+                  required: true,
+                  description: `Calculated fine: PHP ${Number(loan.fine.calculated_fine).toFixed(2)}.`,
+                  options: [
+                      { value: 'unpaid', label: 'Unpaid' },
+                      { value: 'paid', label: 'Paid' },
+                  ],
+              }]
+            : []),
     ];
 
     return (

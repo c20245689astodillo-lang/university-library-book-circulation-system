@@ -54,6 +54,7 @@ class UpdateLoanRequest extends FormRequest
                 'date_equals:today',
             ],
             'fine_per_day' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0', 'max:999999.99'],
+            'payment_status' => ['sometimes', 'required', Rule::in(['unpaid', 'paid'])],
         ];
     }
 
@@ -76,6 +77,7 @@ class UpdateLoanRequest extends FormRequest
             'return_date.date_equals' => 'The return date must be today.',
             'fine_per_day.decimal' => 'The daily fine can have no more than two decimal places.',
             'fine_per_day.min' => 'The daily fine cannot be negative.',
+            'payment_status.in' => 'Choose either paid or unpaid.',
         ];
     }
 

@@ -16,7 +16,7 @@ class UpdateBookRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['book_isbn', 'book_title', 'author_name'] as $field) {
+        foreach (['publisher_name', 'book_isbn', 'book_title', 'author_name'] as $field) {
             $value = $this->input($field);
 
             if (is_string($value)) {
@@ -36,7 +36,8 @@ class UpdateBookRequest extends FormRequest
         $book = $this->route('book');
 
         return [
-            'publisher_id' => ['required', 'integer', Rule::exists('publishers', 'id')],
+            'publisher_id' => ['nullable', 'integer', Rule::exists('publishers', 'id')],
+            'publisher_name' => ['required_without:publisher_id', 'nullable', 'string', 'max:255'],
             'book_isbn' => [
                 'required', 'string', 'max:20', 'regex:/^(?:[0-9]{1,3}-[0-9]{1,4}|[0-9]+(?:-[0-9]+)*(?:-?X)?)$/i',
                 $this->isbnRule(),
@@ -50,8 +51,10 @@ class UpdateBookRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'publisher_id.required' => 'Choose a publisher for the book.',
             'publisher_id.exists' => 'Choose a publisher that exists.',
+            'publisher_name.required_without' => 'Choose an existing publisher or type a new publisher name.',
+            'publisher_name.string' => 'The publisher name must be text.',
+            'publisher_name.max' => 'The publisher name may not be longer than 255 characters.',
             'book_isbn.required' => 'Enter the book ISBN.',
             'book_isbn.string' => 'The ISBN must be text.',
             'book_isbn.max' => 'The ISBN may not be longer than 20 characters.',

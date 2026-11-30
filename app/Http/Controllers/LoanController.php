@@ -51,6 +51,8 @@ class LoanController extends Controller
 
     public function edit(Loan $loan): Response
     {
+        $loan->load('fine:id,loan_id,calculated_fine,payment_status');
+
         return Inertia::render('loans/form', array_merge(
             ['loan' => $loan],
             $this->service->formOptions($loan),

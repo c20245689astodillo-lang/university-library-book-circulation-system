@@ -9,8 +9,8 @@ import HeadingSmall from '@/components/heading-small';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -62,12 +62,11 @@ export default function Password() {
                         <CardContent className="grid gap-5 pt-0">
                             <div className="grid gap-2">
                                 <Label htmlFor="current_password">Current password</Label>
-                                <Input
+                                <PasswordInput
                                     id="current_password"
                                     ref={currentPasswordInput}
                                     value={data.current_password}
                                     onChange={(e) => setData('current_password', e.target.value)}
-                                    type="password"
                                     autoComplete="current-password"
                                     placeholder="Current password"
                                 />
@@ -76,12 +75,11 @@ export default function Password() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password">New password</Label>
-                                <Input
+                                <PasswordInput
                                     id="password"
                                     ref={passwordInput}
                                     value={data.password}
                                     onChange={(e) => setData('password', e.target.value)}
-                                    type="password"
                                     autoComplete="new-password"
                                     placeholder="New password"
                                 />
@@ -90,11 +88,10 @@ export default function Password() {
 
                             <div className="grid gap-2">
                                 <Label htmlFor="password_confirmation">Confirm password</Label>
-                                <Input
+                                <PasswordInput
                                     id="password_confirmation"
                                     value={data.password_confirmation}
                                     onChange={(e) => setData('password_confirmation', e.target.value)}
-                                    type="password"
                                     autoComplete="new-password"
                                     placeholder="Confirm password"
                                 />

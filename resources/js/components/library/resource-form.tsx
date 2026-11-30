@@ -247,7 +247,17 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                                     inputValue={String(value)}
                                                     itemToStringLabel={(suggestion) => suggestion.value}
                                                     itemToStringValue={(suggestion) => suggestion.value}
-                                                    onInputValueChange={(next) => {
+                                                    onInputValueChange={(next, eventDetails) => {
+                                                        const currentText = String(form.data[field.name] ?? '').trim();
+                                                        const isCustomText =
+                                                            currentText !== '' &&
+                                                            !field.suggestions?.some(
+                                                                (suggestion) => suggestion.value.trim().toLocaleLowerCase() === currentText.toLocaleLowerCase(),
+                                                            );
+
+                                                        // Base UI clears an unmatched query when the popup closes. Keep free-typed values in the field.
+                                                        if (next === '' && eventDetails.reason === 'input-clear' && isCustomText) return;
+
                                                         form.setData(field.name, next);
                                                         form.clearErrors(field.name);
                                                         clearPairErrors(field.name);

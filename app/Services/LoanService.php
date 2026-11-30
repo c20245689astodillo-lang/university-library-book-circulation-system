@@ -48,6 +48,7 @@ class LoanService
     public function formOptions(?Loan $loan = null): array
     {
         $openLoans = Loan::query()->whereNull('return_date');
+        $activeBookCount = Book::query()->whereNull('archived_at')->count();
         $activeLoanCounts = (clone $openLoans)
             ->selectRaw('student_id, COUNT(*) as aggregate')
             ->groupBy('student_id')
@@ -58,6 +59,9 @@ class LoanService
 
         return [
             'today' => Carbon::today()->toDateString(),
+            'bookEmptyMessage' => $activeBookCount === 0
+                ? 'Add a book to the catalog before recording a loan.'
+                : 'All books in the catalog are currently on loan.',
             'students' => Student::query()
                 ->whereNull('archived_at')
                 ->when($loan, fn ($query) => $query->orWhere('id', $loan->student_id))
@@ -136,9 +140,16 @@ class LoanService
     public function update(Loan $loan, array $data): bool
     {
         $data = $this->sanitize($data);
+        $paymentStatus = $data['payment_status'] ?? null;
+        unset($data['payment_status']);
 
-        return DB::transaction(function () use ($loan, $data): bool {
+        return DB::transaction(function () use ($loan, $data, $paymentStatus): bool {
             $loan = Loan::query()->lockForUpdate()->findOrFail($loan->getKey());
+
+            if ($paymentStatus !== null) {
+                $loan->student()->lockForUpdate()->firstOrFail();
+            }
+
             $studentId = (int) ($data['student_id'] ?? $loan->student_id);
             $bookId = (int) ($data['book_id'] ?? $loan->book_id);
             $returnDate = array_key_exists('return_date', $data) ? $data['return_date'] : $loan->return_date;
@@ -155,8 +166,15 @@ class LoanService
             }
 
             $loan->update($data);
-            
             $this->synchronizeCalculatedFine($loan);
+
+            if ($paymentStatus !== null && $loan->return_date !== null) {
+                $fine = $loan->fine()->lockForUpdate()->first();
+
+                if ($fine) {
+                    $fine->update(['payment_status' => strtolower((string) $paymentStatus)]);
+                }
+            }
 
             return true;
         });

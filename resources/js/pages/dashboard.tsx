@@ -6,18 +6,15 @@ import AppLayout from '@/layouts/app-layout';
 import { type BreadcrumbItem } from '@/types';
 import { Head, Link } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
-import { ArrowRight, BookOpen, CalendarDays, CircleAlert, Clock3, Plus, ReceiptText, UsersRound } from 'lucide-react';
+import { ArrowRight, BookOpen, CalendarDays, CircleAlert, Clock3, Plus } from 'lucide-react';
 
 const breadcrumbs: BreadcrumbItem[] = [{ title: 'Dashboard', href: '/dashboard' }];
 
 type DashboardStats = {
     books: number;
-    students: number;
     activeLoans: number;
     overdueLoans: number;
     dueSoon: number;
-    unpaidFines: number;
-    unpaidFinesCount: number;
 };
 
 type RecentLoan = {
@@ -36,8 +33,6 @@ type LoanStatus = {
 
 const formatDate = (value: string) =>
     new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${value.slice(0, 10)}T12:00:00`));
-
-const formatMoney = (value: number) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP', maximumFractionDigits: 2 }).format(value);
 
 function loanStatus(loan: RecentLoan, today: string): LoanStatus {
     if (loan.return_date) return { label: 'Returned', variant: 'outline' };
@@ -89,12 +84,12 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
-            <Head title="Dashboard" />
+            <Head title="University Library Dashboard" />
             <main className="flex min-w-0 flex-1 flex-col gap-6 p-4 sm:p-6 lg:p-8">
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div>
-                        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Library overview</h1>
-                        <p className="text-muted-foreground mt-2 text-sm">A clear view of your collection and what needs attention.</p>
+                        <h1 className="mt-1 text-3xl font-semibold tracking-tight">Books and loans</h1>
+                        <p className="text-muted-foreground mt-2 text-sm">Manage the university catalog and current circulation.</p>
                     </div>
                     <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="outline" className="text-muted-foreground h-9 gap-2 rounded-md px-3 font-normal">
@@ -113,19 +108,27 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                     </div>
                 </header>
 
-                <Card className="border-primary bg-primary text-primary-foreground">
-                    <CardContent className="flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+                <Card className="relative isolate overflow-hidden rounded-[1.75rem] border border-emerald-900/10 bg-[#f5f4ef] text-slate-950 dark:border-white/10 dark:bg-slate-950 dark:text-slate-50">
+                    <img
+                        src="/library-hero.webp?v=2mb"
+                        alt=""
+                        aria-hidden="true"
+                        className="absolute inset-0 -z-20 size-full object-cover object-center opacity-20 dark:opacity-40"
+                        loading="lazy"
+                    />
+                    <div className="absolute inset-0 -z-10 bg-gradient-to-r from-[#f5f4ef] via-[#f5f4ef]/90 to-[#f5f4ef]/70 dark:from-slate-950 dark:via-slate-950/90 dark:to-slate-950/50" aria-hidden="true" />
+                    <CardContent className="relative flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
                         <div>
-                            <p className="text-primary-foreground/70 text-sm font-medium">Today at the library</p>
-                            <h2 className="mt-2 text-2xl font-semibold tracking-tight">Keep every book moving.</h2>
-                            <p className="text-primary-foreground/80 mt-2 text-sm">
+                            <p className="text-sm font-medium text-emerald-800 dark:text-emerald-300">University library circulation</p>
+                            <h2 className="mt-2 text-2xl font-semibold tracking-tight text-slate-950 dark:text-white">Keep the campus collection moving.</h2>
+                            <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
                                 {stats.dueSoon === 1 ? 'One loan is' : `${stats.dueSoon} loans are`} due within the next three days.
                             </p>
                         </div>
                         <Button
                             variant="outline"
                             asChild
-                            className="border-primary-foreground/30 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground bg-transparent"
+                            className="border-emerald-900/20 bg-white/75 text-slate-950 hover:bg-white hover:text-slate-950 dark:border-white/40 dark:bg-white/10 dark:text-white dark:hover:bg-white/20 dark:hover:text-white"
                         >
                             <Link href="/loans">
                                 Review circulation <ArrowRight aria-hidden="true" />
@@ -134,11 +137,11 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                     </CardContent>
                 </Card>
 
-                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Library statistics">
-                    <MetricCard title="Books in catalog" value={stats.books} note="Registered titles" href="/books" icon={BookOpen} />
-                    <MetricCard title="Students" value={stats.students} note="Registered readers" href="/students" icon={UsersRound} />
+                <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Book and loan statistics">
+                    <MetricCard title="Books in catalog" value={stats.books} note="Available titles" href="/books" icon={BookOpen} />
                     <MetricCard title="On loan" value={stats.activeLoans} note="Awaiting return" href="/loans" icon={Clock3} />
-                    <MetricCard title="Overdue" value={stats.overdueLoans} note="Past the due date" href="/loans" icon={CircleAlert} />
+                    <MetricCard title="Overdue loans" value={stats.overdueLoans} note="Past the due date" href="/loans" icon={CircleAlert} />
+                    <MetricCard title="Due within 3 days" value={stats.dueSoon} note="Upcoming returns" href="/loans" icon={CalendarDays} />
                 </section>
 
                 <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.8fr)]">
@@ -149,7 +152,7 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                                     <CardTitle id="recent-circulation-title" className="text-base">
                                         Recent circulation
                                     </CardTitle>
-                                    <CardDescription>The latest books issued to students.</CardDescription>
+                                    <CardDescription>The latest checkouts and return dates.</CardDescription>
                                 </div>
                                 <Button variant="ghost" size="sm" asChild>
                                     <Link href="/loans">
@@ -196,7 +199,7 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                                         <Table className="min-w-[36rem]">
                                             <TableHeader>
                                                 <TableRow>
-                                                    <TableHead>Book and student</TableHead>
+                                                    <TableHead>Book and borrower</TableHead>
                                                     <TableHead>Schedule</TableHead>
                                                     <TableHead>Status</TableHead>
                                                 </TableRow>
@@ -270,33 +273,6 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                                             <Clock3 className="text-muted-foreground size-4" aria-hidden="true" /> Due within 3 days
                                         </span>
                                         <span className="font-medium tabular-nums">{stats.dueSoon}</span>
-                                    </Link>
-                                </Button>
-                                <Button variant="ghost" asChild className="h-auto justify-between px-2 py-2 font-normal">
-                                    <Link href="/fines">
-                                        <span className="flex items-center gap-2">
-                                            <ReceiptText className="text-muted-foreground size-4" aria-hidden="true" /> Unpaid fines{' '}
-                                            <span className="text-muted-foreground text-xs">({stats.unpaidFinesCount})</span>
-                                        </span>
-                                        <span className="font-medium tabular-nums">{formatMoney(stats.unpaidFines)}</span>
-                                    </Link>
-                                </Button>
-                            </CardContent>
-                        </Card>
-
-                        <Card>
-                            <CardHeader className="pb-3">
-                                <CardTitle className="text-base">Quick links</CardTitle>
-                            </CardHeader>
-                            <CardContent className="grid gap-1">
-                                <Button variant="ghost" asChild className="justify-between px-2 font-normal">
-                                    <Link href="/students/create">
-                                        Register a student <ArrowRight aria-hidden="true" />
-                                    </Link>
-                                </Button>
-                                <Button variant="ghost" asChild className="justify-between px-2 font-normal">
-                                    <Link href="/publishers/create">
-                                        Add a publisher <ArrowRight aria-hidden="true" />
                                     </Link>
                                 </Button>
                             </CardContent>

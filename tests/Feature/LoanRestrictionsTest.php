@@ -53,7 +53,7 @@ class LoanRestrictionsTest extends TestCase
         $this->assertDatabaseCount('loans', 1);
     }
 
-    public function test_a_teacher_cannot_delete_an_unreturned_loan_or_archive_its_book_or_student(): void
+    public function test_a_teacher_cannot_delete_an_unreturned_loan_or_archive_its_book(): void
     {
         $this->actingAs(User::factory()->create());
         $student = $this->createStudent(10);
@@ -68,13 +68,8 @@ class LoanRestrictionsTest extends TestCase
             ->post(route('archives.archive', ['type' => 'books', 'id' => $book->id]))
             ->assertSessionHasErrors('book');
 
-        $this->from(route('students.index'))
-            ->post(route('archives.archive', ['type' => 'students', 'id' => $student->id]))
-            ->assertSessionHasErrors('student');
-
         $this->assertDatabaseHas('loans', ['id' => $loan->id, 'return_date' => null]);
         $this->assertDatabaseHas('books', ['id' => $book->id, 'archived_at' => null]);
-        $this->assertDatabaseHas('students', ['id' => $student->id, 'archived_at' => null]);
     }
 
     public function test_a_teacher_cannot_delete_a_loan_with_an_unpaid_fine(): void

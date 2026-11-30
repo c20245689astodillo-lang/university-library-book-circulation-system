@@ -16,7 +16,7 @@ class StoreBookRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
-        foreach (['book_title', 'author_name'] as $field) {
+        foreach (['publisher_name', 'book_title', 'author_name'] as $field) {
             $value = $this->input($field);
 
             if (is_string($value)) {
@@ -34,7 +34,8 @@ class StoreBookRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'publisher_id' => ['required', 'integer', Rule::exists('publishers', 'id')],
+            'publisher_id' => ['nullable', 'integer', Rule::exists('publishers', 'id')],
+            'publisher_name' => ['required_without:publisher_id', 'nullable', 'string', 'max:255'],
             'book_isbn' => ['required', 'string', 'max:20', 'regex:/^100-\d{3,4}$/', Rule::unique('books', 'book_isbn')],
             'book_title' => ['required', 'string', 'max:255', $this->bookTitleRule(), $this->uniqueTitleAuthorPairRule()],
             'author_name' => ['required', 'string', 'max:255', $this->authorNameRule()],
@@ -44,8 +45,10 @@ class StoreBookRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'publisher_id.required' => 'Choose a publisher for the book.',
             'publisher_id.exists' => 'Choose a publisher that exists.',
+            'publisher_name.required_without' => 'Choose an existing publisher or type a new publisher name.',
+            'publisher_name.string' => 'The publisher name must be text.',
+            'publisher_name.max' => 'The publisher name may not be longer than 255 characters.',
             'book_isbn.required' => 'Choose an automatically generated book code.',
             'book_isbn.string' => 'The book code must be text.',
             'book_isbn.max' => 'The book code may not be longer than 20 characters.',
