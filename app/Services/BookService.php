@@ -6,6 +6,7 @@ use App\Models\Book;
 use App\Models\Loan;
 use App\Models\Publisher;
 use App\Models\User;
+use App\Support\BookTextRules;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
@@ -103,7 +104,10 @@ class BookService
             ->whereNull('archived_at')
             ->when($currentPublisher, fn ($query) => $query->orWhere('id', $currentPublisher->getKey()))
             ->orderBy('publisher_name')
-            ->get(['id', 'publisher_name']);
+            ->get(['id', 'publisher_name'])
+            ->filter(fn (Publisher $publisher) => BookTextRules::isValidPublisherName($publisher->publisher_name))
+            ->each(fn (Publisher $publisher) => $publisher->setAttribute('publisher_name', $this->sentenceCase($publisher->publisher_name)))
+            ->values();
     }
 
     public function normalizeSearch(?string $search): ?string
@@ -143,24 +147,28 @@ class BookService
             ->when($excludeBook, fn ($query) => $query->where('id', '!=', $excludeBook->getKey()))
             ->orderBy('book_title')
             ->orderBy('id')
-            ->get();
+            ->get()
+            ->filter(fn (Book $book) => BookTextRules::isValidTitle($book->book_title)
+                && BookTextRules::isValidAuthorName($book->author_name));
 
         return [
             'titleSuggestions' => $books
                 ->pluck('book_title')
+                ->map(fn (string $title) => $this->sentenceCase($title))
                 ->unique(fn (string $title) => mb_strtolower($title, 'UTF-8'))
                 ->values()
                 ->all(),
             'authorSuggestions' => $books
                 ->pluck('author_name')
+                ->map(fn (string $author) => $this->sentenceCase($author))
                 ->unique(fn (string $author) => mb_strtolower($author, 'UTF-8'))
                 ->values()
                 ->all(),
             'existingBookPairs' => $books
                 ->unique(fn (Book $book) => mb_strtolower($book->book_title, 'UTF-8')."\0".mb_strtolower($book->author_name, 'UTF-8'))
                 ->map(fn (Book $book) => [
-                    'title' => $book->book_title,
-                    'author' => $book->author_name,
+                    'title' => $this->sentenceCase($book->book_title),
+                    'author' => $this->sentenceCase($book->author_name),
                 ])
                 ->values()
                 ->all(),
@@ -303,18 +311,18 @@ class BookService
 
         foreach (['publisher_name', 'book_title', 'author_name'] as $field) {
             if (isset($data[$field]) && is_string($data[$field])) {
-                $data[$field] = $this->capitalizeFirstLetter($data[$field]);
+                $data[$field] = $this->sentenceCase($data[$field]);
             }
         }
 
         return $data;
     }
 
-    private function capitalizeFirstLetter(string $value): string
+    private function sentenceCase(string $value): string
     {
         return preg_replace_callback(
-            '~^([^\p{L}]*)(\p{L})~u',
-            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8'),
+            '~^([^\p{L}]*)(\p{L})(.*)$~us',
+            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8').mb_strtolower($matches[3], 'UTF-8'),
             $value,
         ) ?? $value;
     }

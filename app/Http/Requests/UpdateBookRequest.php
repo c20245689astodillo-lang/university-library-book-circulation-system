@@ -27,7 +27,7 @@ class UpdateBookRequest extends FormRequest
                 $normalized = trim(strip_tags($value));
 
                 if (in_array($field, ['publisher_name', 'book_title', 'author_name'], true)) {
-                    $normalized = $this->capitalizeFirstLetter($normalized);
+                    $normalized = $this->sentenceCase($normalized);
                 }
 
                 $this->merge([$field => $field === 'book_isbn' ? strtoupper($normalized) : $normalized]);
@@ -35,11 +35,11 @@ class UpdateBookRequest extends FormRequest
         }
     }
 
-    private function capitalizeFirstLetter(string $value): string
+    private function sentenceCase(string $value): string
     {
         return preg_replace_callback(
-            '~^([^\p{L}]*)(\p{L})~u',
-            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8'),
+            '~^([^\p{L}]*)(\p{L})(.*)$~us',
+            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8').mb_strtolower($matches[3], 'UTF-8'),
             $value,
         ) ?? $value;
     }
@@ -279,6 +279,27 @@ class UpdateBookRequest extends FormRequest
         foreach ($words as $word) {
             if (preg_match('~^[\p{Latin}\p{M}]+$~u', $word) !== 1) {
                 continue;
+            }
+
+            if (
+                preg_match('~hd~i', $word) === 1 ||
+                preg_match('~(?:br|dh|eh|agh)$~i', $word) === 1
+            ) {
+                return true;
+            }
+
+            if (
+                mb_strlen($word, 'UTF-8') >= 7 &&
+                preg_match('~j[bcdfghjklmnpqrstvwxyz]~i', $word) === 1
+            ) {
+                return true;
+            }
+
+            if (
+                preg_match('~gh$~i', $word) === 1 &&
+                preg_match('~(?:augh|eigh|igh|ough)$~i', $word) !== 1
+            ) {
+                return true;
             }
 
             $hasVowel = preg_match('~[aeiouy]~i', $word) === 1;

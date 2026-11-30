@@ -36,7 +36,7 @@ export type FormField = {
     required?: boolean;
     disabled?: boolean;
     readOnly?: boolean;
-    capitalizeFirstLetter?: boolean;
+    sentenceCase?: boolean;
     pattern?: string;
     title?: string;
     description?: string;
@@ -67,8 +67,10 @@ function addDays(date: string, days: number): string | undefined {
     return result.toISOString().slice(0, 10);
 }
 
-function capitalizeFirstLetter(value: string): string {
-    return value.replace(/^([^\p{L}]*)(\p{L})/u, (_match, prefix: string, letter: string) => `${prefix}${letter.toUpperCase()}`);
+function sentenceCase(value: string): string {
+    return value.replace(/^([^\p{L}]*)(\p{L})([\s\S]*)$/u, (_match, prefix: string, firstLetter: string, rest: string) =>
+        `${prefix}${firstLetter.toUpperCase()}${rest.toLowerCase()}`,
+    );
 }
 
 type ResourceFormProps = {
@@ -92,8 +94,8 @@ export default function ResourceForm({ title, path, action, method, values, fiel
     for (const field of fields) {
         const value = initialValues[field.name];
 
-        if (field.capitalizeFirstLetter && typeof value === 'string') {
-            initialValues[field.name] = capitalizeFirstLetter(value);
+        if (field.sentenceCase && typeof value === 'string') {
+            initialValues[field.name] = sentenceCase(value);
         }
     }
 
@@ -273,7 +275,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                                         // Base UI clears an unmatched query when the popup closes. Keep free-typed values in the field.
                                                         if (next === '' && eventDetails.reason === 'input-clear' && isCustomText) return;
 
-                                                        form.setData(field.name, field.capitalizeFirstLetter ? capitalizeFirstLetter(next) : next);
+                                                        form.setData(field.name, field.sentenceCase ? sentenceCase(next) : next);
                                                         form.clearErrors(field.name);
                                                         clearPairErrors(field.name);
                                                     }}
@@ -282,7 +284,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
 
                                                         form.setData(
                                                             field.name,
-                                                            field.capitalizeFirstLetter ? capitalizeFirstLetter(suggestion.value) : suggestion.value,
+                                                            field.sentenceCase ? sentenceCase(suggestion.value) : suggestion.value,
                                                         );
                                                         form.clearErrors(field.name);
                                                         clearPairErrors(field.name);

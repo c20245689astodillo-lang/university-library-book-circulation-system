@@ -12,7 +12,7 @@ const focusAreas = [
     {
         icon: BookOpen,
         title: 'Book catalog',
-        description: 'Keep titles, authors, publishers, and book availability together.',
+        description: 'Keep titles, authors, and publishers together.',
     },
     {
         icon: RotateCcw,

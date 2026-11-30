@@ -125,7 +125,7 @@ export default function ResourceIndex<T extends { id: number }>({
                 )}
 
                 {flash?.success && (
-                    <Alert className="border-primary/20 bg-primary/5 text-foreground">
+                    <Alert className="border-green-600/30 bg-green-50 text-green-800 dark:border-green-500/30 dark:bg-green-950/30 dark:text-green-300">
                         <AlertDescription>{flash.success}</AlertDescription>
                     </Alert>
                 )}

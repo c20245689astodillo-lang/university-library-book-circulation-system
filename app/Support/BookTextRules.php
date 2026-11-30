@@ -1,0 +1,84 @@
+<?php
+
+namespace App\Support;
+
+class BookTextRules
+{
+    public static function isValidTitle(string $value): bool
+    {
+        return preg_match('~\p{N}~u', $value) !== 1
+            && preg_match('~^[\p{L}\p{M}\s.,:;!?&\x27\x{2019}"()\[\]/_#@+\-]+$~u', $value) === 1
+            && preg_match('~\p{L}~u', $value) === 1
+            && preg_match('~(\p{L})\1{4,}~iu', $value) !== 1
+            && preg_match('~\p{N}{4,}~u', $value) !== 1
+            && ! self::hasSuspiciousLetterSequence($value);
+    }
+
+    public static function isValidAuthorName(string $value): bool
+    {
+        return preg_match('~\p{N}~u', $value) !== 1
+            && preg_match('~^[\p{L}\p{M}]+(?:[ .,\x27\x{2019}\-]+[\p{L}\p{M}]+)*\.?$~u', $value) === 1
+            && preg_match('~(\p{L})\1{4,}~iu', $value) !== 1
+            && ! self::hasSuspiciousLetterSequence($value);
+    }
+
+    public static function isValidPublisherName(string $value): bool
+    {
+        return preg_match('~\p{N}~u', $value) !== 1
+            && preg_match('~^[\p{L}\p{M}]+(?:[ .,&\x27\x{2019}()/\-]+[\p{L}\p{M}]+)*\.?$~u', $value) === 1
+            && preg_match('~(\p{L})\1{4,}~iu', $value) !== 1
+            && ! self::hasSuspiciousLetterSequence($value);
+    }
+
+    public static function hasSuspiciousLetterSequence(string $value): bool
+    {
+        $words = preg_split('~[^\p{L}\p{M}]+~u', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($words as $word) {
+            if (preg_match('~^[\p{Latin}\p{M}]+$~u', $word) !== 1) {
+                continue;
+            }
+
+            if (
+                preg_match('~hd~i', $word) === 1 ||
+                preg_match('~(?:br|dh|eh|agh)$~i', $word) === 1
+            ) {
+                return true;
+            }
+
+            if (
+                mb_strlen($word, 'UTF-8') >= 7 &&
+                preg_match('~j[bcdfghjklmnpqrstvwxyz]~i', $word) === 1
+            ) {
+                return true;
+            }
+
+            if (
+                preg_match('~gh$~i', $word) === 1 &&
+                preg_match('~(?:augh|eigh|igh|ough)$~i', $word) !== 1
+            ) {
+                return true;
+            }
+
+            $hasVowel = preg_match('~[aeiouy]~i', $word) === 1;
+
+            if (preg_match('~^[A-Za-z]{5,}$~', $word) === 1 && ! $hasVowel) {
+                return true;
+            }
+
+            $clusterWord = preg_replace('~^mc(?=[a-z])~i', 'mc-', $word) ?? $word;
+
+            if (preg_match_all('~[bcdfghjklmnpqrstvwxz]{3,}~i', $clusterWord, $matches) > 0) {
+                $commonClusters = ['chr', 'cks', 'ckw', 'cts', 'ght', 'ksh', 'lch', 'lds', 'lfs', 'lks', 'lls', 'lms', 'lps', 'lts', 'lth', 'mpl', 'mpt', 'mpst', 'nch', 'nds', 'ngl', 'ngs', 'ngst', 'ngth', 'ngths', 'nks', 'nps', 'ntr', 'ntl', 'nts', 'ppl', 'phr', 'rch', 'rds', 'rks', 'rld', 'rms', 'rns', 'rps', 'rst', 'rth', 'rths', 'rts', 'sch', 'schm', 'schw', 'scr', 'shr', 'sph', 'spl', 'spr', 'str', 'sts', 'tch', 'thr', 'xth'];
+
+                foreach ($matches[0] as $cluster) {
+                    if (! in_array(strtolower($cluster), $commonClusters, true)) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+}
