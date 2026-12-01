@@ -25,7 +25,14 @@ class BookService
         return Book::query()
             ->select(['id', 'publisher_id', 'book_isbn', 'book_title', 'author_name'])
             ->with('publisher:id,publisher_name')
-            ->withCount(['loans as active_loans_count' => fn ($query) => $query->whereNull('return_date')])
+            ->withCount(['loans as active_loans_count' => function ($query): void {
+                $query->whereNull('return_date')
+                    ->whereNull('archived_at')
+                    ->where(function ($query): void {
+                        $query->whereRaw('DATE(created_at) >= DATE(issue_date)')
+                            ->orWhereDate('issue_date', '>=', today()->subDays(LoanService::RESERVATION_PICKUP_DAYS)->toDateString());
+                    });
+            }])
             ->whereNull('archived_at')
             ->when($search !== null && $search !== '', function ($query) use ($search): void {
                 $query->where(function ($query) use ($search): void {
@@ -35,8 +42,10 @@ class BookService
                         ->orWhereHas('publisher', fn ($publisher) => $publisher->where('publisher_name', 'like', '%'.$search.'%'));
                 });
             })
-            ->latest('created_at')
-            ->latest('id')
+            ->orderByRaw("CASE WHEN book_isbn LIKE '100-%' THEN 0 ELSE 1 END")
+            ->orderByRaw("CASE WHEN book_isbn LIKE '100-%' THEN CAST(SUBSTR(book_isbn, 5) AS DECIMAL(10, 0)) END")
+            ->orderBy('book_isbn')
+            ->orderBy('id')
             ->paginate(10)
             ->withQueryString();
     }
@@ -65,7 +74,7 @@ class BookService
             'loans' => Loan::query()
                 ->with(['student:id,student_number,student_name', 'book:id,book_isbn,book_title'])
                 ->whereNotNull('archived_at')
-                ->whereHas('student', fn ($student) => $student->where('student_email', auth()->user()->email))
+                ->whereHas('student', fn ($student) => $student->where('student_email', $this->authenticatedUser()->email))
                 ->when($search, fn ($query) => $query->where(function ($query) use ($search): void {
                     $query->whereHas('student', fn ($student) => $student->where('student_number', 'like', '%'.$search.'%')->orWhere('student_name', 'like', '%'.$search.'%'))
                         ->orWhereHas('book', fn ($book) => $book->where('book_isbn', 'like', '%'.$search.'%')->orWhere('book_title', 'like', '%'.$search.'%'));
@@ -260,7 +269,14 @@ class BookService
                 return;
             }
 
-            $hasOpenLoan = $lockedBook->loans()->whereNull('return_date')->exists();
+            $hasOpenLoan = $lockedBook->loans()
+                ->whereNull('return_date')
+                ->whereNull('archived_at')
+                ->where(function ($query): void {
+                    $query->whereRaw('DATE(created_at) >= DATE(issue_date)')
+                        ->orWhereDate('issue_date', '>=', today()->subDays(LoanService::RESERVATION_PICKUP_DAYS)->toDateString());
+                })
+                ->exists();
 
             if ($hasOpenLoan) {
                 throw ValidationException::withMessages([
@@ -383,5 +399,16 @@ class BookService
                 'book_title' => 'This book already exists in the catalog.',
             ]);
         }
+    }
+
+    private function authenticatedUser(): User
+    {
+        $user = request()->user();
+
+        if (! ($user instanceof User)) {
+            abort(401);
+        }
+
+        return $user;
     }
 }

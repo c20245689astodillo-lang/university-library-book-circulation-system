@@ -37,9 +37,19 @@ class LoanController extends Controller
 
     public function store(StoreLoanRequest $request): RedirectResponse
     {
-        $this->service->create($request->validated());
+        $loan = $this->service->create($request->validated());
 
-        return redirect()->route('loans.index')->with('success', 'Loan recorded.');
+        $message = $loan->reservation_status === 'Reserved' ? 'Reservation created. Pickup is due within 3 days after the issue date.' : 'Loan recorded.';
+
+        return redirect()->route('loans.index')->with('success', $message);
+    }
+
+    public function pickup(Loan $loan): RedirectResponse
+    {
+        $this->authorize('update', $loan);
+        $this->service->markPickedUp($loan);
+
+        return redirect()->route('loans.index')->with('success', 'Reservation picked up; loan started.');
     }
 
     public function show(Loan $loan): Response

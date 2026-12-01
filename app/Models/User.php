@@ -30,12 +30,13 @@ class User extends Authenticatable
 
     public function student(): HasOne
     {
-        return $this->hasOne(Student::class, 'student_email', 'email');
+        return $this->hasOne(Student::class);
     }
 
     public function libraryStudent(): ?Student
     {
         return $this->student()->first()
+            ?? Student::query()->where('student_email', $this->email)->first()
             ?? Student::query()->where('student_number', 'USR-'.$this->getKey())->first();
     }
 

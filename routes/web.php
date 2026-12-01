@@ -20,6 +20,7 @@ Route::middleware(['auth'])->group(function () {
     Route::post('archives/{type}/{id}/restore', [BookController::class, 'restoreRecord'])->name('archives.restore');
     Route::resource('books', BookController::class)->except(['destroy']);
     Route::resource('loans', LoanController::class)->except(['destroy']);
+    Route::post('loans/{loan}/pickup', [LoanController::class, 'pickup'])->name('loans.pickup');
 });
 
 require __DIR__.'/settings.php';

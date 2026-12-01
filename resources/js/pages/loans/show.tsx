@@ -5,6 +5,8 @@ type Loan = {
     issue_date: string;
     due_date: string;
     return_date: string | null;
+    reservation_status: 'Reserved' | 'Expired' | 'Checked out' | 'Returned';
+    pickup_deadline: string | null;
     fine_per_day: string | number;
     student: { student_number: string; student_name: string };
     book: { book_isbn: string; book_title: string; publisher?: { publisher_name: string } | null };
@@ -17,6 +19,8 @@ export default function LoanShow({ loan }: { loan: Loan }) {
         { label: 'Book', value: `${loan.book.book_title} (${loan.book.book_isbn})` },
         { label: 'Publisher', value: loan.book.publisher?.publisher_name ?? '—' },
         { label: 'Issue date', value: loan.issue_date.slice(0, 10) },
+        { label: 'Status', value: loan.reservation_status },
+        ...(loan.pickup_deadline ? [{ label: 'Pickup deadline', value: loan.pickup_deadline }] : []),
         { label: 'Due date', value: loan.due_date.slice(0, 10) },
         { label: 'Return date', value: loan.return_date?.slice(0, 10) ?? 'Not returned' },
         { label: 'Fine per day', value: loan.fine_per_day },

@@ -7,6 +7,9 @@ type Loan = {
     issue_date: string;
     due_date: string;
     return_date: string | null;
+    reservation_status: 'Reserved' | 'Expired' | 'Checked out' | 'Returned';
+    pickup_deadline: string | null;
+    can_pick_up: boolean;
     student: { student_number: string; student_name: string };
     book: { book_isbn: string; book_title: string };
     fine: { calculated_fine: string | number; payment_status: string } | null;
@@ -16,9 +19,9 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
     const columns: ResourceColumn<Loan>[] = [
         { label: 'Student', render: (loan) => `${loan.student.student_name} (${loan.student.student_number})` },
         { label: 'Book', render: (loan) => `${loan.book.book_title} (${loan.book.book_isbn})` },
-        { label: 'Issued', render: (loan) => loan.issue_date.slice(0, 10) },
+        { label: 'Issue / pickup date', render: (loan) => loan.issue_date.slice(0, 10) },
         { label: 'Due', render: (loan) => loan.due_date.slice(0, 10) },
-        { label: 'Returned', render: (loan) => loan.return_date?.slice(0, 10) ?? 'Not returned' },
+        { label: 'Status', render: (loan) => loan.reservation_status === 'Reserved' ? `Reserved${loan.pickup_deadline ? ` - pick up by ${loan.pickup_deadline}` : ''}` : loan.reservation_status },
         { label: 'Fine', render: (loan) => loan.fine ? `${loan.fine.calculated_fine} (${loan.fine.payment_status})` : '—' },
     ];
 
@@ -34,10 +37,25 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
                 <Link href="/archives?type=loans">View Archives</Link>
             </Button>
         )}
-        rowAction={(loan) => loan.return_date === null ? null : (
-            <Button variant="outline" size="sm" asChild>
-                <Link href={`/archives/loans/${loan.id}/archive`} method="post" as="button">Archive</Link>
-            </Button>
-        )}
+        rowAction={(loan) => {
+            const canArchive = loan.return_date !== null || loan.reservation_status === 'Expired';
+
+            if (!loan.can_pick_up && !canArchive) return null;
+
+            return (
+                <>
+                    {loan.can_pick_up && (
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={`/loans/${loan.id}/pickup`} method="post" as="button">Mark picked up</Link>
+                        </Button>
+                    )}
+                    {canArchive && (
+                        <Button variant="outline" size="sm" asChild>
+                            <Link href={`/archives/loans/${loan.id}/archive`} method="post" as="button">Archive</Link>
+                        </Button>
+                    )}
+                </>
+            );
+        }}
     />;
 }

@@ -36,10 +36,16 @@ class StudentService
                 return false;
             }
 
-            Student::query()->where('student_email', $oldEmail)->update([
-                'student_name' => $user->name,
-                'student_email' => $user->email,
-            ]);
+            Student::query()
+                ->where(function ($query) use ($user, $oldEmail): void {
+                    $query->where('user_id', $user->getKey())
+                        ->orWhere('student_email', $oldEmail);
+                })
+                ->update([
+                    'user_id' => $user->getKey(),
+                    'student_name' => $user->name,
+                    'student_email' => $user->email,
+                ]);
 
             return true;
         });
@@ -68,21 +74,28 @@ class StudentService
         $email = Str::lower(trim($user->email));
 
         return DB::transaction(function () use ($user, $email): Student {
-            $student = Student::query()->where('student_email', $email)->first();
+            User::query()->orderBy('id')->lockForUpdate()->firstOrFail();
+
+            $student = Student::query()
+                ->where('user_id', $user->getKey())
+                ->orWhere('student_email', $email)
+                ->lockForUpdate()
+                ->first();
 
             if ($student) {
+                if ((int) $student->user_id !== (int) $user->getKey()) {
+                    $student->forceFill(['user_id' => $user->getKey()])->save();
+                }
+
                 return $student;
             }
 
-            User::query()->orderBy('id')->lockForUpdate()->firstOrFail();
-
-            return Student::query()->firstOrCreate(
-                ['student_email' => $email],
-                [
-                    'student_number' => $this->nextAvailableStudentNumber(),
-                    'student_name' => trim(strip_tags($user->name)),
-                ],
-            );
+            return Student::query()->create([
+                'user_id' => $user->getKey(),
+                'student_email' => $email,
+                'student_number' => $this->nextAvailableStudentNumber(),
+                'student_name' => trim(strip_tags($user->name)),
+            ]);
         });
     }
 

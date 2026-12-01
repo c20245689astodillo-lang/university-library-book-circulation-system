@@ -55,8 +55,18 @@ class BookTextRules
                 continue;
             }
 
-            if (mb_strtolower($word, 'UTF-8') === 'mapeh') {
+            if (in_array(mb_strtolower($word, 'UTF-8'), ['mapeh', 'css'], true)) {
                 continue;
+            }
+
+            $normalizedWord = mb_strtolower($word, 'UTF-8');
+
+            if (
+                mb_strlen($word, 'UTF-8') <= 4 &&
+                preg_match('~(?:[bcdfghjklmnpqrstvwxyz]j|j[bcdfghjklmnpqrstvwxyz])~i', $word) === 1 &&
+                ! in_array($normalizedWord, ['bj', 'dj', 'jr'], true)
+            ) {
+                return true;
             }
 
             if (
