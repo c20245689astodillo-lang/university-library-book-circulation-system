@@ -69,6 +69,7 @@ export default function BooksIndex(props: BooksPageProps) {
         <ResourceIndex
             title="Books"
             path="/books"
+            showPath="/books"
             rows={props.books}
             columns={columns}
             search={props.filters.search ?? ''}

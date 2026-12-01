@@ -14,12 +14,16 @@ use Illuminate\Validation\ValidationException;
 class LoanService
 {
     private const UNPAID_FINE_LIMIT_CENTS = 50000;
+    private const MAX_ACTIVE_LOANS_PER_STUDENT = 2;
     public const DEFAULT_FINE_PER_DAY = 20;
 
     public function dashboardSummary(): array
     {
         $today = Carbon::today();
-        $openLoans = Loan::query()->whereNull('return_date');
+        $studentEmail = auth()->user()->email;
+        $openLoans = Loan::query()
+            ->whereNull('return_date')
+            ->whereHas('student', fn ($student) => $student->where('student_email', $studentEmail));
         $issuedLoans = (clone $openLoans)->whereDate('issue_date', '<=', $today);
 
         return [
@@ -38,6 +42,7 @@ class LoanService
                     'student:id,student_number,student_name',
                     'book:id,book_title',
                 ])
+                ->whereHas('student', fn ($student) => $student->where('student_email', $studentEmail))
                 ->latest('issue_date')
                 ->latest('id')
                 ->whereNull('archived_at')
@@ -49,10 +54,12 @@ class LoanService
     public function index(?string $search = null): LengthAwarePaginator
     {
         $search = $this->normalizeSearch($search);
+        $studentEmail = auth()->user()->email;
 
         return Loan::query()
             ->select(['id', 'student_id', 'book_id', 'issue_date', 'due_date', 'return_date', 'fine_per_day'])
             ->whereNull('archived_at')
+            ->whereHas('student', fn ($student) => $student->where('student_email', $studentEmail))
             ->with([
                 'student:id,student_number,student_name',
                 'book:id,book_isbn,book_title',
@@ -81,15 +88,17 @@ class LoanService
 
     public function formOptions(?Loan $loan = null): array
     {
+        $studentEmail = auth()->user()->email;
         $openLoans = Loan::query()->whereNull('return_date');
         $activeBookCount = Book::query()->whereNull('archived_at')->count();
         $activeLoanCounts = (clone $openLoans)
             ->selectRaw('student_id, COUNT(*) as aggregate')
             ->groupBy('student_id')
             ->pluck('aggregate', 'student_id');
-        $reservedBookIds = (clone $openLoans)
+        $unavailableBookLoans = (clone $openLoans)
             ->when($loan && $loan->return_date === null, fn ($query) => $query->where('id', '!=', $loan->id))
-            ->pluck('book_id');
+            ->get(['book_id', 'issue_date'])
+            ->keyBy('book_id');
 
         return [
             'today' => Carbon::today()->toDateString(),
@@ -99,14 +108,15 @@ class LoanService
                 : 'All books in the catalog are currently on loan.',
             'students' => Student::query()
                 ->whereNull('archived_at')
-                ->when($loan, fn ($query) => $query->orWhere('id', $loan->student_id))
+                ->where('student_email', $studentEmail)
                 ->orderBy('student_name')->get(['id', 'student_number', 'student_name'])
                 ->map(fn (Student $student) => [
                     'id' => $student->id,
                     'student_number' => $student->student_number,
                     'student_name' => $student->student_name,
                     'active_loan_count' => (int) $activeLoanCounts->get($student->id, 0),
-                    'disabled' => (int) $activeLoanCounts->get($student->id, 0) >= 3 && $student->id !== $loan?->student_id,
+                    'disabled' => (int) $activeLoanCounts->get($student->id, 0) >= self::MAX_ACTIVE_LOANS_PER_STUDENT
+                        && $student->id !== $loan?->student_id,
                 ])
                 ->sort(function (array $left, array $right): int {
                     $studentNumberOrder = strnatcasecmp($left['student_number'], $right['student_number']);
@@ -118,15 +128,23 @@ class LoanService
                 ->values(),
             'books' => Book::query()
                 ->whereNull('archived_at')
-                ->where(function ($query) use ($reservedBookIds, $loan): void {
-                    $query->whereNotIn('id', $reservedBookIds);
+                ->orderBy('book_isbn')
+                ->orderBy('id')
+                ->get(['id', 'book_isbn', 'book_title'])
+                ->map(function (Book $book) use ($unavailableBookLoans): array {
+                    $openLoan = $unavailableBookLoans->get($book->id);
+                    $unavailableReason = $openLoan === null
+                        ? null
+                        : (Carbon::parse($openLoan->issue_date)->greaterThan(Carbon::today()) ? 'Reserved' : 'Checked out');
 
-                    if ($loan) {
-                        $query->orWhere('id', $loan->book_id);
-                    }
-                })
-                ->orderBy('book_title')
-                ->get(['id', 'book_isbn', 'book_title']),
+                    return [
+                        'id' => $book->id,
+                        'book_isbn' => $book->book_isbn,
+                        'book_title' => $book->book_title,
+                        'disabled' => $unavailableReason !== null,
+                        'unavailable_reason' => $unavailableReason,
+                    ];
+                }),
         ];
     }
 
@@ -161,17 +179,7 @@ class LoanService
             $this->assertStudentCanBorrow($studentId, null, $willBeActive);
             $bookId = (int) $data['book_id'];
 
-            if (empty($data['return_date'] ?? null)) {
-                $this->assertBookAvailable($bookId);
-            } else {
-                $book = $this->lockBook($bookId);
-
-                if ($book->archived_at !== null) {
-                    throw ValidationException::withMessages([
-                        'book_id' => 'An archived book cannot be loaned.',
-                    ]);
-                }
-            }
+            $this->assertBookAvailable($bookId);
 
             $loan = Loan::create($data);
 
@@ -203,6 +211,7 @@ class LoanService
 
         return DB::transaction(function () use ($loan, $data, $paymentStatus): bool {
             $loan = Loan::query()->lockForUpdate()->findOrFail($loan->getKey());
+            $this->assertLoanBelongsToCurrentUser($loan);
 
             if ($paymentStatus !== null) {
                 $loan->student()->lockForUpdate()->firstOrFail();
@@ -242,6 +251,7 @@ class LoanService
     {
         DB::transaction(function () use ($loan): void {
             $lockedLoan = Loan::query()->lockForUpdate()->findOrFail($loan->getKey());
+            $this->assertLoanBelongsToCurrentUser($lockedLoan);
 
             if ($lockedLoan->return_date === null) {
                 throw ValidationException::withMessages([
@@ -257,6 +267,7 @@ class LoanService
     {
         DB::transaction(function () use ($loan): void {
             $lockedLoan = Loan::query()->lockForUpdate()->findOrFail($loan->getKey());
+            $this->assertLoanBelongsToCurrentUser($lockedLoan);
             $lockedLoan->forceFill(['archived_at' => null])->save();
         });
     }
@@ -264,6 +275,8 @@ class LoanService
     private function assertStudentCanBorrow(int $studentId, ?Loan $except = null, bool $willBeActive = true): void
     {
         $student = Student::query()->whereKey($studentId)->lockForUpdate()->firstOrFail();
+
+        abort_unless($student->student_email === auth()->user()->email, 403);
 
         if ($student->archived_at !== null) {
             throw ValidationException::withMessages([
@@ -278,9 +291,9 @@ class LoanService
                 ->when($except, fn ($query) => $query->where('id', '!=', $except->id))
                 ->count();
 
-            if ($activeLoanCount >= 3) {
+            if ($activeLoanCount >= self::MAX_ACTIVE_LOANS_PER_STUDENT) {
                 throw ValidationException::withMessages([
-                    'student_id' => 'A student can have no more than 3 active loans at a time.',
+                    'student_id' => 'A student can have no more than 2 active loans at a time.',
                 ]);
             }
         }
@@ -298,6 +311,11 @@ class LoanService
             ]);
         }
 
+    }
+
+    private function assertLoanBelongsToCurrentUser(Loan $loan): void
+    {
+        abort_unless($loan->student()->where('student_email', auth()->user()->email)->exists(), 403);
     }
 
     private function assertBookAvailable(int $bookId, ?Loan $except = null): void
@@ -318,7 +336,7 @@ class LoanService
 
         if ($hasOpenLoan) {
             throw ValidationException::withMessages([
-                'book_id' => 'This book already has an active loan.',
+                'book_id' => 'This book is reserved or already checked out.',
             ]);
         }
     }

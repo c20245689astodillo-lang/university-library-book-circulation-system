@@ -15,25 +15,25 @@ class LoanRestrictionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_an_authenticated_teacher_cannot_create_a_fourth_active_loan(): void
+    public function test_an_authenticated_teacher_cannot_create_a_third_active_loan(): void
     {
         $this->actingAs(User::factory()->create());
         $student = $this->createStudent(10);
         $publisher = $this->createPublisher();
 
-        for ($number = 1; $number <= 4; $number++) {
+        for ($number = 1; $number <= 3; $number++) {
             $book = $this->createBook($publisher, $number);
             $response = $this->from(route('loans.create'))
                 ->post(route('loans.store'), $this->loanData($student, $book));
 
-            if ($number < 4) {
+            if ($number < 3) {
                 $response->assertRedirect(route('loans.index'));
             } else {
                 $response->assertSessionHasErrors('student_id');
             }
         }
 
-        $this->assertDatabaseCount('loans', 3);
+        $this->assertDatabaseCount('loans', 2);
     }
 
     public function test_an_authenticated_teacher_cannot_loan_a_book_that_is_already_reserved(): void

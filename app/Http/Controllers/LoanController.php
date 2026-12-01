@@ -44,6 +44,8 @@ class LoanController extends Controller
 
     public function show(Loan $loan): Response
     {
+        $this->authorize('view', $loan);
+
         return Inertia::render('loans/show', [
             'loan' => $this->service->show($loan),
         ]);
@@ -51,6 +53,8 @@ class LoanController extends Controller
 
     public function edit(Loan $loan): Response
     {
+        $this->authorize('view', $loan);
+
         return Inertia::render('loans/form', $this->service->editFormData($loan));
     }
 

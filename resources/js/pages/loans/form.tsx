@@ -1,7 +1,7 @@
 import ResourceForm, { type FormField, type FormValue } from '@/components/library/resource-form';
 
 type StudentOption = { id: number; student_number: string; student_name: string; active_loan_count: number; disabled?: boolean };
-type BookOption = { id: number; book_isbn: string; book_title: string };
+type BookOption = { id: number; book_isbn: string; book_title: string; disabled?: boolean; unavailable_reason?: string | null };
 type Loan = {
     id: number;
     student_id: number;
@@ -32,8 +32,8 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
         book_id: loan?.book_id ?? '',
         issue_date: initialIssueDate,
         due_date: loan?.due_date ?? addDays(initialIssueDate, 10),
-        return_date: loan?.return_date ?? '',
         fine_per_day: defaultFinePerDay,
+        ...(loan ? { return_date: loan.return_date ?? '' } : {}),
         ...(loan?.fine ? { payment_status: loan.fine.payment_status } : {}),
     };
     const fields: FormField[] = [
@@ -44,7 +44,7 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
             required: true,
             options: students.map((student) => ({
                 value: student.id,
-                label: `${student.student_name} (${student.student_number})${student.disabled ? ` — limit reached (${student.active_loan_count} active loans)` : ''}`,
+                label: `${student.student_name} (${student.student_number})${student.disabled ? ` — limit reached (2 active loans)` : ''}`,
                 disabled: student.disabled,
             })),
         },
@@ -54,7 +54,11 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
             type: 'select',
             required: true,
             emptyMessage: bookEmptyMessage,
-            options: books.map((book) => ({ value: book.id, label: `${book.book_title} (${book.book_isbn})` })),
+            options: books.map((book) => ({
+                value: book.id,
+                label: `${book.book_title} (${book.book_isbn})${book.unavailable_reason ? ` — ${book.unavailable_reason}` : ''}`,
+                disabled: book.disabled,
+            })),
         },
         {
             name: 'issue_date',
@@ -80,15 +84,16 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
                     : undefined,
             },
         },
-        {
-            name: 'return_date',
-            label: 'Return date',
-            type: 'date',
-            min: today,
-            minFrom: 'issue_date',
-            max: today,
-            todayAction: { label: 'Mark returned today', value: today, disabledUntilField: 'issue_date' },
-        },
+        ...(editing
+            ? [{
+                  name: 'return_date',
+                  label: 'Return date',
+                  type: 'date' as const,
+                  minFrom: 'issue_date',
+                  max: today,
+                  todayAction: { label: 'Mark returned today', value: today, disabledUntilField: 'issue_date' },
+              }]
+            : []),
         { name: 'fine_per_day', label: 'Fine per overdue day', type: 'number', required: true, disabled: true, max: 999999.99, decimalPlaces: 2 },
         ...(loan?.fine
             ? [{

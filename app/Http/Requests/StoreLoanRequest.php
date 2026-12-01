@@ -22,7 +22,7 @@ class StoreLoanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'student_id' => ['required', 'integer', Rule::exists('students', 'id')],
+            'student_id' => ['required', 'integer', Rule::exists('students', 'id')->where('student_email', $this->user()->email)],
             'book_id' => ['required', 'integer', Rule::exists('books', 'id')],
             'issue_date' => [
                 'required',
@@ -40,12 +40,7 @@ class StoreLoanRequest extends FormRequest
                     'The due date cannot be more than 10 days after the issue date.',
                 ),
             ],
-            'return_date' => [
-                'nullable',
-                'date_format:Y-m-d',
-                'after_or_equal:issue_date',
-                'date_equals:today',
-            ],
+            'return_date' => ['prohibited'],
             'fine_per_day' => ['sometimes', 'numeric', 'decimal:0,2', 'min:0', 'max:999999.99'],
         ];
     }
@@ -64,9 +59,7 @@ class StoreLoanRequest extends FormRequest
             'due_date.required' => 'Enter the due date.',
             'due_date.date_format' => 'Enter the due date in YYYY-MM-DD format.',
             'due_date.after_or_equal' => 'The due date cannot be before the issue date.',
-            'return_date.date_format' => 'Enter the return date in YYYY-MM-DD format.',
-            'return_date.after_or_equal' => 'The return date cannot be before the issue date.',
-            'return_date.date_equals' => 'The return date must be today.',
+            'return_date.prohibited' => 'A new loan cannot be marked returned. Edit the loan after the book is returned.',
             'fine_per_day.decimal' => 'The daily fine can have no more than two decimal places.',
             'fine_per_day.min' => 'The daily fine cannot be negative.',
         ];

@@ -65,6 +65,7 @@ class BookService
             'loans' => Loan::query()
                 ->with(['student:id,student_number,student_name', 'book:id,book_isbn,book_title'])
                 ->whereNotNull('archived_at')
+                ->whereHas('student', fn ($student) => $student->where('student_email', auth()->user()->email))
                 ->when($search, fn ($query) => $query->where(function ($query) use ($search): void {
                     $query->whereHas('student', fn ($student) => $student->where('student_number', 'like', '%'.$search.'%')->orWhere('student_name', 'like', '%'.$search.'%'))
                         ->orWhereHas('book', fn ($book) => $book->where('book_isbn', 'like', '%'.$search.'%')->orWhere('book_title', 'like', '%'.$search.'%'));

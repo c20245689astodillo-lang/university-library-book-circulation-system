@@ -21,16 +21,28 @@ class StudentService
 
     public function updateProfile(User $user, array $data): bool
     {
-        $user->fill([
-            'name' => trim(strip_tags((string) $data['name'])),
-            'email' => Str::lower(trim((string) $data['email'])),
-        ]);
+        return DB::transaction(function () use ($user, $data): bool {
+            $oldEmail = $user->email;
+            $user->fill([
+                'name' => trim(strip_tags((string) $data['name'])),
+                'email' => Str::lower(trim((string) $data['email'])),
+            ]);
 
-        if ($user->isDirty('email')) {
-            $user->email_verified_at = null;
-        }
+            if ($user->isDirty('email')) {
+                $user->email_verified_at = null;
+            }
 
-        return $user->save();
+            if (! $user->save()) {
+                return false;
+            }
+
+            Student::query()->where('student_email', $oldEmail)->update([
+                'student_name' => $user->name,
+                'student_email' => $user->email,
+            ]);
+
+            return true;
+        });
     }
 
     public function updatePassword(User $user, string $password): bool

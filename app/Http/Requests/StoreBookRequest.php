@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Models\Book;
 use App\Models\User;
+use App\Support\BookTextRules;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -203,6 +204,12 @@ class StoreBookRequest extends FormRequest
                 return;
             }
 
+            if (BookTextRules::hasUnusualPublisherVowelSequence($value)) {
+                $fail('The publisher name contains an unusual letter sequence; check it for typing errors.');
+
+                return;
+            }
+
             if ($this->hasSuspiciousLetterSequence($value)) {
                 $fail('The publisher name contains an unusual letter sequence; check it for typing errors.');
             }
@@ -236,6 +243,10 @@ class StoreBookRequest extends FormRequest
 
         foreach ($words as $word) {
             if (preg_match('~^[\p{Latin}\p{M}]+$~u', $word) !== 1) {
+                continue;
+            }
+
+            if (mb_strtolower($word, 'UTF-8') === 'mapeh') {
                 continue;
             }
 

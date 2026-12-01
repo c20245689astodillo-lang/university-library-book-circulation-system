@@ -19,7 +19,7 @@ class RegisteredUserController extends Controller
     /**
      * Show the registration page.
      */
-    public function create(): Response
+    public function create(): Response|RedirectResponse
     {
         return Inertia::render('auth/register');
     }
