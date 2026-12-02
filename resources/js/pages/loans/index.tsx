@@ -28,7 +28,6 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
     return <ResourceIndex
         title="Loans"
         path="/loans"
-        showPath="/loans"
         rows={loans}
         columns={columns}
         search={filters.search ?? ''}

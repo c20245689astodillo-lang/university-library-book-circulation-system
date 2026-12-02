@@ -31,7 +31,6 @@ type ResourceIndexProps<T extends { id: number }> = {
     path: string;
     rows: Paginated<T>;
     columns: ResourceColumn<T>[];
-    showPath?: string;
     canCreate?: boolean;
     canEdit?: (row: T) => boolean;
     rowAction?: (row: T) => ReactNode;
@@ -39,16 +38,11 @@ type ResourceIndexProps<T extends { id: number }> = {
     search?: string;
 };
 
-function RecordActions({ showHref, editHref, children }: { showHref?: string; editHref?: string; children?: ReactNode }) {
-    if (!showHref && !editHref && !children) return null;
+function RecordActions({ editHref, children }: { editHref?: string; children?: ReactNode }) {
+    if (!editHref && !children) return null;
 
     return (
         <div className="flex flex-nowrap items-center gap-1.5 whitespace-nowrap">
-            {showHref && (
-                <Button variant="outline" size="sm" asChild>
-                    <Link href={showHref}>View</Link>
-                </Button>
-            )}
             {editHref && (
                 <Button variant="outline" size="sm" asChild>
                     <Link href={editHref}>Edit</Link>
@@ -64,7 +58,6 @@ export default function ResourceIndex<T extends { id: number }>({
     path,
     rows,
     columns,
-    showPath,
     canCreate = true,
     canEdit,
     rowAction,
@@ -145,7 +138,6 @@ export default function ResourceIndex<T extends { id: number }>({
                 <section className="grid gap-3 xl:hidden" aria-label={`${title} records`}>
                     {hasRecords ? (
                         rows.data.map((row) => {
-                            const showHref = showPath ? `${showPath}/${row.id}` : undefined;
                             const showEdit = !canEdit || canEdit(row);
                             const action = rowAction?.(row);
 
@@ -165,9 +157,9 @@ export default function ResourceIndex<T extends { id: number }>({
                                                 </div>
                                             ))}
                                         </dl>
-                                        {(showHref || showEdit || action) && (
+                                        {(showEdit || action) && (
                                             <div className="mt-3 border-t pt-2">
-                                                <RecordActions showHref={showHref} editHref={showEdit ? `${path}/${row.id}/edit` : undefined}>{action}</RecordActions>
+                                                <RecordActions editHref={showEdit ? `${path}/${row.id}/edit` : undefined}>{action}</RecordActions>
                                             </div>
                                         )}
                                     </CardContent>
@@ -216,7 +208,6 @@ export default function ResourceIndex<T extends { id: number }>({
                             <TableBody>
                                 {hasRecords ? (
                                     rows.data.map((row) => {
-                                        const showHref = showPath ? `${showPath}/${row.id}` : undefined;
                                         const showEdit = !canEdit || canEdit(row);
                                         const action = rowAction?.(row);
 
@@ -228,7 +219,7 @@ export default function ResourceIndex<T extends { id: number }>({
                                                     </TableCell>
                                                 ))}
                                                 <TableCell className="px-3 py-2 whitespace-nowrap">
-                                                    <RecordActions showHref={showHref} editHref={showEdit ? `${path}/${row.id}/edit` : undefined}>{action}</RecordActions>
+                                                    <RecordActions editHref={showEdit ? `${path}/${row.id}/edit` : undefined}>{action}</RecordActions>
                                                 </TableCell>
                                             </TableRow>
                                         );
