@@ -33,7 +33,7 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
                     >
                         {loan.reservation_status}
                     </Badge>
-                    {loan.pickup_deadline && <span className="text-muted-foreground text-xs">Pick up by {loan.pickup_deadline}</span>}
+                    {loan.pickup_deadline && <span className="text-muted-foreground text-xs">Pick up until {loan.pickup_deadline}</span>}
                 </div>
             ),
         },

@@ -103,6 +103,15 @@ function PaginationCard({ title, rows }: { title: string; rows: Paginated<unknow
     );
 }
 
+function EmptyState({ title, description }: { title: string; description: string }) {
+    return (
+        <div className="mx-auto w-full max-w-md rounded-xl border border-emerald-800/10 bg-emerald-50/60 p-4 text-left dark:border-emerald-300/10 dark:bg-emerald-950/20">
+            <p className="font-medium">{title}</p>
+            <p className="text-muted-foreground mt-1 text-sm">{description}</p>
+        </div>
+    );
+}
+
 export default function ResourceIndex<T extends { id: number }>({
     title,
     path,
@@ -224,16 +233,15 @@ export default function ResourceIndex<T extends { id: number }>({
                         })
                     ) : (
                         <Card className={layout === 'cards' ? 'md:col-span-2' : undefined}>
-                            <CardContent className="flex flex-col items-center px-6 py-12 pt-12 text-center">
-                                <Badge variant="secondary" className="mb-4 size-12 rounded-full p-0">
-                                    <Search className="size-5" aria-hidden="true" />
-                                </Badge>
-                                <p className="font-medium">No {title.toLowerCase()} found</p>
-                                <p className="text-muted-foreground mt-1 text-sm">
-                                    {search
-                                        ? 'Try adjusting your search or clear the filter.'
-                                        : `Add your first ${singularTitle.toLowerCase()} to get started.`}
-                                </p>
+                            <CardContent className="px-4 py-6 sm:px-6">
+                                <EmptyState
+                                    title={`No ${title.toLowerCase()} found`}
+                                    description={
+                                        search
+                                            ? 'Try adjusting your search or clear the filter.'
+                                            : `Add your first ${singularTitle.toLowerCase()} to get started.`
+                                    }
+                                />
                             </CardContent>
                         </Card>
                     )}
@@ -288,11 +296,11 @@ export default function ResourceIndex<T extends { id: number }>({
                                         })
                                     ) : (
                                         <TableRow>
-                                            <TableCell colSpan={columns.length + 1} className="h-32 text-center">
-                                                <p className="font-medium">No {title.toLowerCase()} found</p>
-                                                <p className="text-muted-foreground mt-1 text-sm">
-                                                    {search ? 'Try another search.' : 'Add a record to get started.'}
-                                                </p>
+                                            <TableCell colSpan={columns.length + 1} className="px-4 py-6">
+                                                <EmptyState
+                                                    title={`No ${title.toLowerCase()} found`}
+                                                    description={search ? 'Try another search.' : 'Add a record to get started.'}
+                                                />
                                             </TableCell>
                                         </TableRow>
                                     )}

@@ -20,7 +20,7 @@ export default function LoanShow({ loan }: { loan: Loan }) {
         { label: 'Publisher', value: loan.book.publisher?.publisher_name ?? '—' },
         { label: 'Issue date', value: loan.issue_date.slice(0, 10) },
         { label: 'Status', value: loan.reservation_status },
-        ...(loan.pickup_deadline ? [{ label: 'Pickup deadline', value: loan.pickup_deadline }] : []),
+        ...(loan.pickup_deadline ? [{ label: 'Pick up until', value: loan.pickup_deadline }] : []),
         { label: 'Due date', value: loan.due_date.slice(0, 10) },
         { label: 'Return date', value: loan.return_date?.slice(0, 10) ?? 'Not returned' },
         { label: 'Fine per day', value: loan.fine_per_day },
