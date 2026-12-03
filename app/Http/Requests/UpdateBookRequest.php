@@ -31,6 +31,10 @@ class UpdateBookRequest extends FormRequest
                     $normalized = $this->sentenceCase($normalized);
                 }
 
+                if ($field === 'book_title') {
+                    $normalized = BookTextRules::titleCase($normalized);
+                }
+
                 $this->merge([$field => $field === 'book_isbn' ? strtoupper($normalized) : $normalized]);
             }
         }

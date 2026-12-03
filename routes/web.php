@@ -10,7 +10,7 @@ Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
 
-Route::middleware(['auth'])->group(function () {
+Route::middleware(['auth', 'can:access-library'])->group(function () {
     Route::get('dashboard', function (LoanService $loans) {
         return Inertia::render('dashboard', $loans->dashboardSummary());
     })->name('dashboard');

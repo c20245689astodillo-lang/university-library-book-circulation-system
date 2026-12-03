@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\Book;
 use App\Models\Loan;
+use App\Models\User;
 use App\Policies\BookPolicy;
 use App\Policies\LoanPolicy;
 use Illuminate\Support\Facades\Gate;
@@ -27,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
     {
         Gate::policy(Book::class, BookPolicy::class);
         Gate::policy(Loan::class, LoanPolicy::class);
+        Gate::define('access-library', fn (User $user): bool => $user->is_librarian);
 
         if ($this->app->environment('production')) {
             URL::forceScheme('https');

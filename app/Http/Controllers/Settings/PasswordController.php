@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
-use App\Services\StudentService;
+use App\Services\AccountService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,14 +27,14 @@ class PasswordController extends Controller
     /**
      * Update the user's password.
      */
-    public function update(Request $request, StudentService $students): RedirectResponse
+    public function update(Request $request, AccountService $accounts): RedirectResponse
     {
         $validated = $request->validate([
             'current_password' => ['required', 'current_password'],
             'password' => ['required', Password::defaults(), 'confirmed'],
         ]);
 
-        $students->updatePassword($request->user(), $validated['password']);
+        $accounts->updatePassword($request->user(), $validated['password']);
 
         return back();
     }

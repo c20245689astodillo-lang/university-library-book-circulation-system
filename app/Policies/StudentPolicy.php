@@ -9,21 +9,16 @@ class StudentPolicy
 {
     public function view(User $user, Student $student): bool
     {
-        return $this->ownsStudentRecord($user, $student);
+        return $user->is_librarian;
     }
 
     public function update(User $user, Student $student): bool
     {
-        return $this->ownsStudentRecord($user, $student);
+        return $user->is_librarian;
     }
 
     public function delete(User $user, Student $student): bool
     {
-        return $this->ownsStudentRecord($user, $student);
-    }
-
-    private function ownsStudentRecord(User $user, Student $student): bool
-    {
-        return $user->libraryStudent()?->is($student) ?? false;
+        return $user->is_librarian;
     }
 }

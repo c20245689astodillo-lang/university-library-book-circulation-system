@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Settings\ProfileUpdateRequest;
-use App\Services\StudentService;
+use App\Services\AccountService;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -27,9 +27,9 @@ class ProfileController extends Controller
     /**
      * Update the user's profile settings.
      */
-    public function update(ProfileUpdateRequest $request, StudentService $students): RedirectResponse
+    public function update(ProfileUpdateRequest $request, AccountService $accounts): RedirectResponse
     {
-        $students->updateProfile($request->user(), $request->validated());
+        $accounts->updateProfile($request->user(), $request->validated());
 
         return to_route('profile.edit');
     }

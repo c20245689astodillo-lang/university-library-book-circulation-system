@@ -74,7 +74,6 @@ class BookService
             'loans' => Loan::query()
                 ->with(['student:id,student_number,student_name', 'book:id,book_isbn,book_title'])
                 ->whereNotNull('archived_at')
-                ->whereHas('student', fn ($student) => $student->where('student_email', $this->authenticatedUser()->email))
                 ->when($search, fn ($query) => $query->where(function ($query) use ($search): void {
                     $query->whereHas('student', fn ($student) => $student->where('student_number', 'like', '%'.$search.'%')->orWhere('student_name', 'like', '%'.$search.'%'))
                         ->orWhereHas('book', fn ($book) => $book->where('book_isbn', 'like', '%'.$search.'%')->orWhere('book_title', 'like', '%'.$search.'%'));
@@ -164,7 +163,7 @@ class BookService
         return [
             'titleSuggestions' => $books
                 ->pluck('book_title')
-                ->map(fn (string $title) => $this->sentenceCase($title))
+                ->map(fn (string $title) => BookTextRules::titleCase($title))
                 ->unique(fn (string $title) => mb_strtolower($title, 'UTF-8'))
                 ->values()
                 ->all(),
@@ -177,7 +176,7 @@ class BookService
             'existingBookPairs' => $books
                 ->unique(fn (Book $book) => mb_strtolower($book->book_title, 'UTF-8')."\0".mb_strtolower($book->author_name, 'UTF-8'))
                 ->map(fn (Book $book) => [
-                    'title' => $this->sentenceCase($book->book_title),
+                    'title' => BookTextRules::titleCase($book->book_title),
                     'author' => $this->sentenceCase($book->author_name),
                 ])
                 ->values()
@@ -328,7 +327,9 @@ class BookService
 
         foreach (['publisher_name', 'book_title', 'author_name'] as $field) {
             if (isset($data[$field]) && is_string($data[$field])) {
-                $data[$field] = $this->sentenceCase($data[$field]);
+                $data[$field] = $field === 'book_title'
+                    ? BookTextRules::titleCase($data[$field])
+                    : $this->sentenceCase($data[$field]);
             }
         }
 
@@ -401,14 +402,4 @@ class BookService
         }
     }
 
-    private function authenticatedUser(): User
-    {
-        $user = request()->user();
-
-        if (! ($user instanceof User)) {
-            abort(401);
-        }
-
-        return $user;
-    }
 }

@@ -53,11 +53,11 @@ export default function Welcome() {
                         ) : (
                             <>
                                 <Button variant="ghost" asChild>
-                                    <Link href={route('login')}>Log in</Link>
+                                    <Link href={route('login')}>Librarian log in</Link>
                                 </Button>
                                 <Button asChild>
                                     <Link href={route('register')}>
-                                        Get started <ArrowRight aria-hidden="true" />
+                                        Create account <ArrowRight aria-hidden="true" />
                                     </Link>
                                 </Button>
                             </>

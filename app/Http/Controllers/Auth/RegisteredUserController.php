@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\StudentService;
+use App\Services\AccountService;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,20 +16,12 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
-    /**
-     * Show the registration page.
-     */
     public function create(): Response|RedirectResponse
     {
         return Inertia::render('auth/register');
     }
 
-    /**
-     * Handle an incoming registration request.
-     *
-     * @throws \Illuminate\Validation\ValidationException
-     */
-    public function store(Request $request, StudentService $students): RedirectResponse
+    public function store(Request $request, AccountService $accounts): RedirectResponse
     {
         $email = $request->input('email');
 
@@ -43,10 +35,9 @@ class RegisteredUserController extends Controller
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $user = $students->register($request->only('name', 'email', 'password'));
+        $user = $accounts->register($request->only('name', 'email', 'password'));
 
         event(new Registered($user));
-
         Auth::login($user);
 
         return to_route('dashboard');

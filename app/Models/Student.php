@@ -3,21 +3,21 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
+use Illuminate\Support\Str;
 
 class Student extends Model
 {
-    protected $fillable = ['user_id', 'student_number', 'student_name', 'student_email'];
+    protected $fillable = ['student_number', 'student_name', 'student_email'];
 
     protected $casts = [
         'archived_at' => 'datetime',
     ];
 
-    public function user(): BelongsTo
+    public function setStudentEmailAttribute(string $value): void
     {
-        return $this->belongsTo(User::class);
+        $this->attributes['student_email'] = Str::lower(trim($value));
     }
 
     public function loans(): HasMany

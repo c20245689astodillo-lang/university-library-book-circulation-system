@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
-use App\Services\StudentService;
+use App\Services\AccountService;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -33,7 +33,7 @@ class NewPasswordController extends Controller
      *
      * @throws \Illuminate\Validation\ValidationException
      */
-    public function store(Request $request, StudentService $students): RedirectResponse
+    public function store(Request $request, AccountService $accounts): RedirectResponse
     {
         $email = $request->input('email');
 
@@ -52,8 +52,8 @@ class NewPasswordController extends Controller
         // database. Otherwise we will parse the error and return the response.
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
-            function (User $user) use ($request, $students): void {
-                $students->resetPassword($user, $request->password);
+            function (User $user) use ($request, $accounts): void {
+                $accounts->resetPassword($user, $request->password);
 
                 event(new PasswordReset($user));
             }

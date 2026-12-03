@@ -18,6 +18,7 @@ return new class extends Migration
             $table->string('book_title');
             $table->string('author_name');
             $table->index('book_title');
+            $table->timestamp('archived_at')->nullable()->index();
             $table->timestamps();
         });
     }

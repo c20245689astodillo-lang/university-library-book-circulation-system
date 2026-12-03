@@ -4,6 +4,11 @@ namespace App\Support;
 
 class BookTextRules
 {
+    public static function titleCase(string $value): string
+    {
+        return mb_convert_case(mb_strtolower(trim($value), 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
+    }
+
     public static function isValidTitle(string $value): bool
     {
         return preg_match('~\p{N}~u', $value) !== 1

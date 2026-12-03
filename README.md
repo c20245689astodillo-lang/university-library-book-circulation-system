@@ -4,19 +4,31 @@
 
 **Student:** Raijen C. Astodillo | **Section:** BSIS 3B
 
-A Laravel 12 and Inertia React application for managing a university library catalogue and book circulation.
+A Laravel 12 and Inertia React application for a librarian to manage a university library catalogue and book circulation.
+
+## What the librarian uses
+
+The assignment asks for five normalized library tables and names **Book** and **Loan** as the two focus models. That means five database tables, two main work areas, and a dashboard summary screen:
+
+- **Dashboard** gives the librarian a quick circulation summary.
+- **Books** is where the librarian adds and maintains book records.
+- **Loans** is where the librarian records checkouts, returns, and fines. A loan form connects one seeded student to one seeded book.
+
+Students, publishers, and fines support those two work areas. They do not need separate dashboard pages for this project. The `users` table is Laravel's login/account table; it is separate from the five library domain tables.
+
+For a fresh local database, `php artisan migrate --seed` loads sample publishers, 8 fictional students, and 10 books. Create an account through **Sign up** to start using the system; every new account is a librarian, and any valid existing account becomes a librarian when it logs in.
 
 ## Architecture
 
 ```mermaid
 flowchart LR
-    User[Library user] --> Pages
+    User[Librarian] --> Pages
 
     subgraph UI[Inertia React interface]
         Pages[Library pages]
         BookPages[Books: index, form, show]
         LoanPages[Loans: index, form, show]
-        AuthPages[Login, registration, verification, settings]
+        AuthPages[Login, librarian sign-up, verification, settings]
         Pages --> BookPages
         Pages --> LoanPages
         Pages --> AuthPages
@@ -31,14 +43,14 @@ flowchart LR
     LoanRequests[Store and Update Loan Requests] -. validates .-> LoanController
     BookController --> BookService[BookService]
     LoanController --> LoanService[LoanService]
-    AuthController --> StudentService[StudentService]
+    AuthController --> AccountService[AccountService]
 
     BookService --> BookModel[Book model]
     BookService --> PublisherModel[Publisher model]
     LoanService --> LoanModel[Loan model]
     LoanService --> StudentModel[Student model]
     LoanService --> FineModel[Fine model]
-    StudentService --> UserModel[User model]
+    AccountService --> UserModel[User model]
     AuthController --> UserModel
 
     BookModel --> Database[(Relational database)]
@@ -53,7 +65,7 @@ flowchart LR
 - **Form Requests** check authorization and validate submitted data.
 - **Services** contain circulation rules and coordinate database changes.
 - **Eloquent models** represent the library records and their relationships.
-- **Inertia React pages** under `resources/js/pages` provide index, form, and show interfaces for the two focus resources, plus authentication and settings pages.
+- **Inertia React pages** under `resources/js/pages` provide index, form, and show interfaces for the two focus resources, plus librarian login and account settings.
 
 ## Library modules
 
@@ -75,7 +87,7 @@ The Eloquent models define fillable domain attributes and relationships matching
 | `Loan` | `student_id`, `book_id`, issue/due/return dates, `fine_per_day` | `student belongsTo`; `book belongsTo`; `fine hasOne` |
 | `Fine` | `loan_id`, `calculated_fine`, `payment_status` | `loan belongsTo` |
 
-The authentication `User` model has fillable `name`, `email`, and `password` attributes and a `student hasOne` relation keyed by email. `Loan` is the explicit association model for student-book circulation, so its dates and fine behavior stay on the loan rather than being hidden in a many-to-many pivot. Date, decimal, and archive timestamp casts are defined on the models where needed.
+The authentication `User` model has fillable `name`, `email`, and `password` attributes. It signs in the librarian and is separate from borrower records in `students`. `Loan` is the explicit association model for student-book circulation, so its dates and fine behavior stay on the loan rather than being hidden in a many-to-many pivot. Date, decimal, and archive timestamp casts are defined on the models where needed.
 
 ## 3NF normalization
 
@@ -113,9 +125,9 @@ erDiagram
 
 ## Required focus models
 
-`Book` and `Loan` are the only primary resource controllers and the only domain Form Request pairs. Student, publisher, and fine tables remain normalized support records: registration synchronizes students, the seeder supplies publishers, and loan updates manage fine status.
+`Book` and `Loan` are the only primary resource controllers and the only domain Form Request pairs. Student, publisher, and fine tables remain normalized support records: seeders supply the initial student, publisher, and book options, while loan updates create and manage fine records. A librarian flag on Laravel's `users` table protects the staff screens; sign-up and successful login both set that flag.
 
-`BookController` and `LoanController` provide the required `index`, `create`, `store`, and `update` resource actions. Their indexes paginate ten records and eager-load publisher details for books and student, book, and fine details for loans. Create/edit dependencies are assembled by their services, and the Form Requests delegate validated store/update data to those services. `StoreBookRequest` and `UpdateBookRequest` validate book codes, titles, authors, publishers, and duplicate catalog entries with field-specific messages; `StoreLoanRequest` and `UpdateLoanRequest` validate student/book references, issue/due/return dates, and fine payment status with custom messages. The registered `BookPolicy` and `LoanPolicy` allow authenticated creation and restrict updates to active records. `BookService` handles book sanitization and title-casing; `LoanService` handles circulation transactions, dashboard statistics, fine calculation and payment status, and the unpaid-fine borrowing limit. `StudentService` handles account creation, profile/password updates, email verification, student record synchronization, and lowercase email storage.
+`BookController` and `LoanController` provide the required `index`, `create`, `store`, and `update` resource actions. Their indexes paginate ten records and eager-load publisher details for books and student, book, and fine details for loans. A signed-in librarian can see and manage all library loans. Create/edit dependencies are assembled by the services, and the Form Requests delegate validated store/update data to those services. `StoreBookRequest` and `UpdateBookRequest` validate book codes, titles, authors, publishers, and duplicate catalog entries with field-specific messages; `StoreLoanRequest` and `UpdateLoanRequest` validate student/book references, issue/due/return dates, and fine payment status with custom messages. The registered `BookPolicy` and `LoanPolicy` allow the signed-in librarian to manage library records. `BookService` handles book sanitization and title-casing; `LoanService` handles circulation transactions, dashboard statistics, fine calculation and payment status, and the unpaid-fine borrowing limit. `AccountService` creates librarian accounts and handles profile/password updates and email verification. Student emails are normalized to lowercase by the `Student` model.
 
 
 ## Main application flow
@@ -126,7 +138,7 @@ erDiagram
 4. Loan creation checks the student's unpaid fine total and is rejected when that total exceeds PHP 500. Returning or updating a loan recalculates `calculated_fine = max(0, return_date - due_date in days) * fine_per_day`, rounded to two decimals, in the same transaction.
 5. The controller renders the resulting page or redirects back to the resource list.
 
-Registration validates and creates a user account, then `StudentService` creates or synchronizes its student record before the user is signed in.
+There is no student account type: signing up creates a librarian account, and any valid login is treated as a librarian. The librarian records loans using students and books already in the library tables. Emails are stored in lowercase. Returning a late book creates or updates its fine using `overdue_days * fine_per_day`; a student with more than PHP 500 in unpaid fines cannot receive another loan.
 
 ## Run locally
 
@@ -140,5 +152,7 @@ npm run build
 ```
 
 For local development, `composer run dev` starts Laravel, the queue listener, and Vite; open `http://127.0.0.1:8000`. `npm run dev` starts Vite only, so Laravel and MySQL must also be running.
+
+After the local database is seeded, open the login page and use the librarian credentials above. The sample student and book records appear in the loan form dropdowns.
 
 In EnvKit, the `.test` hostname resolves to port 80. Start Laravel with `php artisan serve --host=127.0.0.1 --port=80` and keep MySQL running to use `http://university-library-book-circulation-system.test`.

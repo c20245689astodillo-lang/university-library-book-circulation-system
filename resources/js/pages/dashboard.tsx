@@ -138,7 +138,7 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                 </Card>
 
                 <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Book and loan statistics">
-                    <MetricCard title="Books in catalog" value={stats.books} note="Available titles" href="/books" icon={BookOpen} />
+                    <MetricCard title="Books in catalog" value={stats.books} note="Titles in catalog" href="/books" icon={BookOpen} />
                     <MetricCard title="On loan" value={stats.activeLoans} note="Awaiting return" href="/loans" icon={Clock3} />
                     <MetricCard title="Overdue loans" value={stats.overdueLoans} note="Past the due date" href="/loans" icon={CircleAlert} />
                     <MetricCard title="Due within 3 days" value={stats.dueSoon} note="Upcoming returns" href="/loans" icon={CalendarDays} />

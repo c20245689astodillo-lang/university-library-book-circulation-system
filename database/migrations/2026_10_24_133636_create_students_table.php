@@ -17,6 +17,7 @@ return new class extends Migration
             $table->string('student_number', 20)->unique();
             $table->string('student_name');
             $table->string('student_email')->unique();
+            $table->timestamp('archived_at')->nullable()->index();
             $table->timestamps();
         });
     }

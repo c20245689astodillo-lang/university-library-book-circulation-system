@@ -9,21 +9,16 @@ class LoanPolicy
 {
     public function create(User $user): bool
     {
-        return $user->exists;
+        return $user->is_librarian;
     }
 
     public function view(User $user, Loan $loan): bool
     {
-        return $user->exists && $this->belongsToUser($user, $loan);
+        return $user->is_librarian;
     }
 
     public function update(User $user, Loan $loan): bool
     {
-        return $user->exists && $loan->archived_at === null && $this->belongsToUser($user, $loan);
-    }
-
-    private function belongsToUser(User $user, Loan $loan): bool
-    {
-        return $loan->student()->where('student_email', $user->email)->exists();
+        return $user->is_librarian && $loan->archived_at === null;
     }
 }

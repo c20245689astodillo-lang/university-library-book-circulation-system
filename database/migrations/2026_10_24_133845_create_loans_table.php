@@ -20,6 +20,7 @@ return new class extends Migration
             $table->date('return_date')->nullable();
             $table->decimal('fine_per_day', 8, 2)->default(0);
             $table->index(['student_id', 'return_date']);
+            $table->timestamp('archived_at')->nullable()->index();
             $table->timestamps();
         });
     }

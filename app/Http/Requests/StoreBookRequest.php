@@ -34,6 +34,10 @@ class StoreBookRequest extends FormRequest
                     $normalized = $this->sentenceCase($normalized);
                 }
 
+                if ($field === 'book_title') {
+                    $normalized = BookTextRules::titleCase($normalized);
+                }
+
                 $this->merge([$field => $normalized]);
             }
         }

@@ -17,6 +17,7 @@ return new class extends Migration
             $table->decimal('calculated_fine', 10, 2)->default(0);
             $table->enum('payment_status', ['unpaid', 'paid'])->default('unpaid');
             $table->index('payment_status');
+            $table->timestamp('archived_at')->nullable()->index();
             $table->timestamps();
         });
     }
