@@ -22,10 +22,10 @@ class Loan extends Model
     ];
 
     protected $casts = [
-        'issue_date'   => 'date',
-        'reserved_at'  => 'date',
-        'due_date'     => 'date',
-        'return_date'  => 'date',
+        'issue_date'   => 'date:Y-m-d',
+        'reserved_at'  => 'date:Y-m-d',
+        'due_date'     => 'date:Y-m-d',
+        'return_date'  => 'date:Y-m-d',
         'fine_per_day' => 'decimal:2',
         'archived_at'  => 'datetime',
     ];
