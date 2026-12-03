@@ -128,12 +128,9 @@ class BookService
 
     public function createFormData(): array
     {
-        $bookCodeOptions = $this->nextAvailableBookCodes(5);
-
         return [
             'publishers' => $this->publishers(),
-            'suggestedBookCode' => $bookCodeOptions[0],
-            'bookCodeOptions' => $bookCodeOptions,
+            'suggestedBookCode' => $this->nextAvailableBookCode(),
             ...$this->formSuggestions(),
         ];
     }

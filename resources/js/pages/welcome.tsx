@@ -35,29 +35,32 @@ export default function Welcome() {
                 <meta name="description" content="Book catalog and loan circulation for the University Library BCS." />
             </Head>
             <div className="min-h-screen bg-[#f5f4ef] text-slate-950 dark:bg-slate-950 dark:text-slate-50">
-                <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
+                <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
                     <Link href="/" className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4">
                         <AppLogoIcon alt="University Library logo" className="size-11 shrink-0 object-contain" />
-                        <span className="grid gap-1">
-                            <span className="text-sm leading-tight font-semibold tracking-tight">University Library</span>
-                            <span className="text-xs text-slate-600 dark:text-slate-400">Book Circulation System</span>
-                        </span>
+                        <span className="text-sm font-semibold tracking-tight">University Library BCS</span>
                     </Link>
-                    <nav className="flex items-center gap-2" aria-label="Main navigation">
+                    <nav className="flex w-full flex-wrap items-center justify-center gap-1 sm:w-auto sm:justify-end" aria-label="Main navigation">
                         {auth.user ? (
-                            <Button asChild>
-                                <Link href={route('dashboard')}>
-                                    Open dashboard <ArrowRight aria-hidden="true" />
-                                </Link>
-                            </Button>
+                            <>
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link href={route('dashboard')}>Dashboard</Link>
+                                </Button>
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link href="/books">Books</Link>
+                                </Button>
+                                <Button variant="ghost" size="sm" asChild>
+                                    <Link href="/loans">Loans</Link>
+                                </Button>
+                            </>
                         ) : (
                             <>
-                                <Button variant="ghost" asChild>
-                                    <Link href={route('login')}>Librarian log in</Link>
+                                <Button variant="outline" asChild>
+                                    <Link href={route('login')}>Sign in</Link>
                                 </Button>
                                 <Button asChild>
                                     <Link href={route('register')}>
-                                        Create account <ArrowRight aria-hidden="true" />
+                                        Sign up <ArrowRight aria-hidden="true" />
                                     </Link>
                                 </Button>
                             </>
@@ -66,13 +69,14 @@ export default function Welcome() {
                 </header>
 
                 <main>
-                    <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pb-16 pt-8 sm:px-6 sm:pb-20 sm:pt-12 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:px-8 lg:pb-24 lg:pt-14">
+                    <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:px-8 lg:pt-14 lg:pb-24">
                         <div className="max-w-2xl">
                             <h1 className="max-w-xl text-5xl leading-[1.02] font-semibold tracking-[-0.045em] sm:text-6xl lg:text-7xl">
                                 Keep knowledge <span className="text-emerald-800 dark:text-emerald-300">in motion.</span>
                             </h1>
                             <p className="mt-6 max-w-xl text-base leading-7 text-slate-600 sm:text-lg sm:leading-8 dark:text-slate-300">
-                                A focused workspace for the university book collection: organize the catalog, manage loans, and make returns easier to follow.
+                                A focused workspace for the university book collection: organize the catalog, manage loans, and make returns easier to
+                                follow.
                             </p>
                             <div className="mt-8 flex flex-wrap items-center gap-3">
                                 {auth.user && (
@@ -96,7 +100,10 @@ export default function Welcome() {
                                     className="size-full object-cover"
                                     fetchPriority="high"
                                 />
-                                <div className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10" aria-hidden="true" />
+                                <div
+                                    className="absolute inset-0 bg-gradient-to-t from-slate-950/75 via-transparent to-slate-950/10"
+                                    aria-hidden="true"
+                                />
                                 <figcaption className="absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-6 text-white sm:p-8">
                                     <div>
                                         <p className="text-xs font-medium tracking-[0.2em] text-white/75 uppercase">For the campus collection</p>
@@ -105,24 +112,45 @@ export default function Welcome() {
                                 </figcaption>
                             </figure>
                             <p className="mt-3 text-right text-[11px] text-slate-500 dark:text-slate-400">
-                                Photo by <a className="underline underline-offset-2" href="https://unsplash.com/@okuyama_leo" target="_blank" rel="noreferrer">Leo Okuyama</a> on{' '}
-                                <a className="underline underline-offset-2" href="https://unsplash.com/photos/books-on-shelves-in-a-modern-library-reading-area-kmVR1xWdSxs" target="_blank" rel="noreferrer">Unsplash</a>
+                                Photo by{' '}
+                                <a className="underline underline-offset-2" href="https://unsplash.com/@okuyama_leo" target="_blank" rel="noreferrer">
+                                    Leo Okuyama
+                                </a>{' '}
+                                on{' '}
+                                <a
+                                    className="underline underline-offset-2"
+                                    href="https://unsplash.com/photos/books-on-shelves-in-a-modern-library-reading-area-kmVR1xWdSxs"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Unsplash
+                                </a>
                             </p>
                         </div>
                     </section>
 
-                    <section id="library-tools" className="border-y border-slate-200 bg-white/70 py-16 sm:py-20 dark:border-white/10 dark:bg-white/[0.03]">
+                    <section
+                        id="library-tools"
+                        className="border-y border-slate-200 bg-white/70 py-16 sm:py-20 dark:border-white/10 dark:bg-white/[0.03]"
+                    >
                         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                             <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
                                 <div>
-                                    <p className="text-sm font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">A simple circulation workflow</p>
+                                    <p className="text-sm font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
+                                        A simple circulation workflow
+                                    </p>
                                     <h2 className="mt-2 text-3xl font-semibold tracking-tight sm:text-4xl">Built around books and loans</h2>
                                 </div>
-                                <p className="max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">Keep everyday library work connected, from adding a title to recording a return.</p>
+                                <p className="max-w-lg text-sm leading-6 text-slate-600 dark:text-slate-300">
+                                    Keep everyday library work connected, from adding a title to recording a return.
+                                </p>
                             </div>
                             <div className="grid gap-4 md:grid-cols-3">
                                 {focusAreas.map(({ icon: Icon, title, description }) => (
-                                    <Card key={title} className="rounded-2xl border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-900">
+                                    <Card
+                                        key={title}
+                                        className="rounded-2xl border-slate-200 bg-white shadow-sm dark:border-white/10 dark:bg-slate-900"
+                                    >
                                         <CardContent className="p-6 sm:p-7">
                                             <div className="mb-8">
                                                 <span className="grid size-11 place-items-center rounded-xl bg-emerald-950 text-white dark:bg-emerald-100 dark:text-emerald-950">
@@ -138,7 +166,10 @@ export default function Welcome() {
                         </div>
                     </section>
 
-                    <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:px-8 lg:py-24">
+                    <section
+                        id="about"
+                        className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:px-8 lg:py-24"
+                    >
                         <figure className="relative order-2 h-[21rem] overflow-hidden rounded-[1.75rem] bg-slate-300 shadow-xl shadow-slate-900/10 sm:h-[27rem] lg:order-1">
                             <img
                                 src={readingRoomImage}
@@ -148,10 +179,15 @@ export default function Welcome() {
                             />
                         </figure>
                         <div className="order-1 max-w-xl lg:order-2">
-                            <p className="text-sm font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">One focused workspace</p>
-                            <h2 className="mt-3 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">From the shelf to the return desk.</h2>
+                            <p className="text-sm font-semibold tracking-wide text-emerald-800 uppercase dark:text-emerald-300">
+                                One focused workspace
+                            </p>
+                            <h2 className="mt-3 text-3xl leading-tight font-semibold tracking-tight sm:text-4xl">
+                                From the shelf to the return desk.
+                            </h2>
                             <p className="mt-5 text-base leading-7 text-slate-600 dark:text-slate-300">
-                                Browse and maintain book records, then follow each loan through its due date and return. Late fines are calculated from the return date, keeping circulation records clear.
+                                Browse and maintain book records, then follow each loan through its due date and return. Late fines are calculated
+                                from the return date, keeping circulation records clear.
                             </p>
                             <Button className="mt-7" variant="outline" asChild>
                                 <Link href={auth.user ? route('dashboard') : route('login')}>
@@ -159,8 +195,24 @@ export default function Welcome() {
                                 </Link>
                             </Button>
                             <p className="mt-5 text-[11px] text-slate-500 dark:text-slate-400">
-                                Photo by <a className="underline underline-offset-2" href="https://unsplash.com/@brookebalentine" target="_blank" rel="noreferrer">Brooke Balentine</a> on{' '}
-                                <a className="underline underline-offset-2" href="https://unsplash.com/photos/a-library-interior-with-bookshelves-and-chairs-tR5lEkWTkg8" target="_blank" rel="noreferrer">Unsplash</a>
+                                Photo by{' '}
+                                <a
+                                    className="underline underline-offset-2"
+                                    href="https://unsplash.com/@brookebalentine"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Brooke Balentine
+                                </a>{' '}
+                                on{' '}
+                                <a
+                                    className="underline underline-offset-2"
+                                    href="https://unsplash.com/photos/a-library-interior-with-bookshelves-and-chairs-tR5lEkWTkg8"
+                                    target="_blank"
+                                    rel="noreferrer"
+                                >
+                                    Unsplash
+                                </a>
                             </p>
                         </div>
                     </section>

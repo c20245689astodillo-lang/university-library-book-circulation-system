@@ -39,7 +39,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
     };
 
     return (
-        <AuthLayout title="Log in to your account" description="Enter your email and password below to log in">
+        <AuthLayout title="Welcome back" description="Sign in to manage the university library.">
             <Head title="Log in" />
 
             <form className="flex flex-col gap-6" onSubmit={submit}>
@@ -49,6 +49,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <Input
                             id="email"
                             type="email"
+                            className="h-11 rounded-xl border-slate-200 bg-[#fbfaf8] focus-visible:ring-emerald-800 dark:border-slate-700 dark:bg-slate-950 dark:focus-visible:ring-emerald-300"
                             required
                             autoFocus
                             autoComplete="email"
@@ -63,13 +64,14 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                         <div className="flex items-center">
                             <Label htmlFor="password">Password</Label>
                             {canResetPassword && (
-                                <TextLink href={route('password.request')} className="ml-auto text-sm">
+                                <TextLink href={route('password.request')} className="ml-auto text-sm text-emerald-800 dark:text-emerald-300">
                                     Forgot password?
                                 </TextLink>
                             )}
                         </div>
                         <PasswordInput
                             id="password"
+                            className="h-11 rounded-xl border-slate-200 bg-[#fbfaf8] focus-visible:ring-emerald-800 dark:border-slate-700 dark:bg-slate-950 dark:focus-visible:ring-emerald-300"
                             required
                             autoComplete="current-password"
                             value={data.password}
@@ -80,18 +82,26 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </div>
 
                     <div className="flex items-center space-x-3">
-                        <Checkbox id="remember" name="remember" />
+                        <Checkbox
+                            id="remember"
+                            name="remember"
+                            checked={data.remember}
+                            onCheckedChange={(checked) => setData('remember', checked === true)}
+                            className="focus-visible:ring-emerald-800 data-[state=checked]:border-emerald-800 data-[state=checked]:bg-emerald-800 data-[state=checked]:text-white dark:focus-visible:ring-emerald-300 dark:data-[state=checked]:border-emerald-300 dark:data-[state=checked]:bg-emerald-300 dark:data-[state=checked]:text-emerald-950"
+                        />
                         <Label htmlFor="remember">Remember me</Label>
                     </div>
 
-                    <Button type="submit" className="mt-4 w-full" disabled={processing}>
+                    <Button type="submit" className="mt-2 h-11 w-full shadow-sm" disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Log in
                     </Button>
                 </div>
                 <div className="text-muted-foreground text-center text-sm">
                     Need a librarian account?{' '}
-                    <TextLink href={route('register')}>Sign up</TextLink>
+                    <TextLink href={route('register')} className="text-emerald-800 dark:text-emerald-300">
+                        Sign up
+                    </TextLink>
                 </div>
             </form>
 

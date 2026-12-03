@@ -15,7 +15,6 @@ type Props = {
     book?: Book;
     publishers: Publisher[];
     suggestedBookCode?: string;
-    bookCodeOptions?: string[];
     titleSuggestions?: string[];
     authorSuggestions?: string[];
     existingBookPairs?: { title: string; author: string }[];
@@ -25,7 +24,6 @@ export default function BookForm({
     book,
     publishers,
     suggestedBookCode,
-    bookCodeOptions = [],
     titleSuggestions = [],
     authorSuggestions = [],
     existingBookPairs = [],
@@ -55,15 +53,12 @@ export default function BookForm({
         {
             name: 'book_isbn',
             label: editing ? 'ISBN or book code' : 'Book code',
-            type: editing ? 'text' : 'select',
+            type: 'text',
             required: true,
             disabled: true,
             maxLength: 20,
             pattern: '([0-9]{1,3}-[0-9]{1,4}|[0-9]+(-[0-9]+)*(-?[xX])?)',
             title: 'Use a project code with 1 to 3 digits before the hyphen and 1 to 4 after, or a valid ISBN-10/13.',
-            options: !editing
-                ? bookCodeOptions.map((code, index) => ({ value: code, label: code, disabled: index > 0 }))
-                : undefined,
         },
         {
             name: 'book_title',

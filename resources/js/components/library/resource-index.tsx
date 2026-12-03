@@ -31,6 +31,7 @@ type ResourceIndexProps<T extends { id: number }> = {
     path: string;
     rows: Paginated<T>;
     columns: ResourceColumn<T>[];
+    layout?: 'responsive' | 'cards';
     canCreate?: boolean;
     canEdit?: (row: T) => boolean;
     rowAction?: (row: T) => ReactNode;
@@ -53,11 +54,61 @@ function RecordActions({ editHref, children }: { editHref?: string; children?: R
     );
 }
 
+function PaginationCard({ title, rows }: { title: string; rows: Paginated<unknown> }) {
+    if (rows.links.length <= 3) return null;
+
+    return (
+        <Card>
+            <CardFooter className="justify-between gap-3 px-4 py-3 pt-3">
+                <p className="text-muted-foreground text-sm">Showing {rows.data.length} records on this page</p>
+                <nav className="flex flex-wrap justify-end gap-2" aria-label={`${title} pagination`}>
+                    {rows.links.map((link, index) => {
+                        const label = link.label.replace(/&laquo;|&raquo;/g, '').trim();
+                        const isPrevious = index === 0;
+                        const isNext = index === rows.links.length - 1;
+                        const content = (
+                            <>
+                                {isPrevious && <ArrowLeft aria-hidden="true" />}
+                                {!isPrevious && !isNext && label}
+                                {isNext && <ArrowRight aria-hidden="true" />}
+                            </>
+                        );
+
+                        return link.url ? (
+                            <Button
+                                key={`${label}-${index}`}
+                                size={isPrevious || isNext ? 'icon' : 'sm'}
+                                variant={link.active ? 'default' : 'outline'}
+                                asChild
+                            >
+                                <Link href={link.url} aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}>
+                                    {content}
+                                </Link>
+                            </Button>
+                        ) : (
+                            <Button
+                                key={`${label}-${index}`}
+                                size={isPrevious || isNext ? 'icon' : 'sm'}
+                                variant="outline"
+                                disabled
+                                aria-label={`${isPrevious ? 'Previous' : isNext ? 'Next' : `Page ${label}`} page unavailable`}
+                            >
+                                {content}
+                            </Button>
+                        );
+                    })}
+                </nav>
+            </CardFooter>
+        </Card>
+    );
+}
+
 export default function ResourceIndex<T extends { id: number }>({
     title,
     path,
     rows,
     columns,
+    layout = 'responsive',
     canCreate = true,
     canEdit,
     rowAction,
@@ -92,9 +143,9 @@ export default function ResourceIndex<T extends { id: number }>({
                 </header>
 
                 {search !== undefined && (
-                    <Card>
+                    <Card className="min-w-0">
                         <CardContent className="p-3 pt-3 sm:p-4 sm:pt-4">
-                            <form method="get" action={path} className="flex flex-col gap-2 sm:flex-row">
+                            <form method="get" action={path} className="flex min-w-0 flex-col gap-2 sm:flex-row">
                                 <div className="relative min-w-0 flex-1">
                                     <Search
                                         className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
@@ -109,7 +160,7 @@ export default function ResourceIndex<T extends { id: number }>({
                                         className="h-9 pl-9"
                                     />
                                 </div>
-                                <div className="flex gap-2">
+                                <div className="flex shrink-0 gap-2">
                                     <Button type="submit" size="sm" className="flex-1 sm:flex-none">
                                         Search
                                     </Button>
@@ -135,16 +186,21 @@ export default function ResourceIndex<T extends { id: number }>({
                     </Alert>
                 ))}
 
-                <section className="grid gap-3 xl:hidden" aria-label={`${title} records`}>
+                <section className={layout === 'cards' ? 'grid gap-4 md:grid-cols-2' : 'grid gap-3 xl:hidden'} aria-label={`${title} records`}>
                     {hasRecords ? (
                         rows.data.map((row) => {
                             const showEdit = !canEdit || canEdit(row);
                             const action = rowAction?.(row);
 
                             return (
-                                <Card key={row.id}>
+                                <Card
+                                    key={row.id}
+                                    className={
+                                        layout === 'cards' ? 'border-border/80 min-w-0 shadow-sm transition-shadow hover:shadow-md' : undefined
+                                    }
+                                >
                                     <CardContent className="p-3 pt-3 sm:p-4 sm:pt-4">
-                                        <dl className="space-y-2">
+                                        <dl className={layout === 'cards' ? 'grid gap-x-5 gap-y-3 sm:grid-cols-2' : 'space-y-2'}>
                                             {columns.map((column, index) => (
                                                 <div
                                                     key={column.label}
@@ -167,7 +223,7 @@ export default function ResourceIndex<T extends { id: number }>({
                             );
                         })
                     ) : (
-                        <Card>
+                        <Card className={layout === 'cards' ? 'md:col-span-2' : undefined}>
                             <CardContent className="flex flex-col items-center px-6 py-12 pt-12 text-center">
                                 <Badge variant="secondary" className="mb-4 size-12 rounded-full p-0">
                                     <Search className="size-5" aria-hidden="true" />
@@ -183,103 +239,114 @@ export default function ResourceIndex<T extends { id: number }>({
                     )}
                 </section>
 
-                <Card className="hidden overflow-hidden xl:block">
-                    <CardHeader className="flex-row items-center justify-between border-b px-4 py-3">
-                        <div className="space-y-1">
-                            <CardTitle className="text-sm">All {title.toLowerCase()}</CardTitle>
-                            <CardDescription className="text-xs">Review the details and available actions for each record.</CardDescription>
-                        </div>
-                        <Badge variant="secondary" className="text-[11px]">
-                            {rows.data.length} on this page
-                        </Badge>
-                    </CardHeader>
-                    <CardContent className="p-0">
-                        <Table aria-label={`${title} records`}>
-                            <TableHeader className="bg-muted/50">
-                                <TableRow>
-                                    {columns.map((column) => (
-                                        <TableHead key={column.label} className="h-9 px-3 text-xs">
-                                            {column.label}
-                                        </TableHead>
-                                    ))}
-                                    <TableHead className="h-9 w-48 px-3 text-xs whitespace-nowrap">Actions</TableHead>
-                                </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                                {hasRecords ? (
-                                    rows.data.map((row) => {
-                                        const showEdit = !canEdit || canEdit(row);
-                                        const action = rowAction?.(row);
-
-                                        return (
-                                            <TableRow key={row.id}>
-                                                {columns.map((column, index) => (
-                                                    <TableCell key={column.label} className={`px-3 py-2 text-sm ${index === 0 ? 'font-medium' : ''}`}>
-                                                        {column.render(row) ?? <span className="text-muted-foreground">—</span>}
-                                                    </TableCell>
-                                                ))}
-                                                <TableCell className="px-3 py-2 whitespace-nowrap">
-                                                    <RecordActions editHref={showEdit ? `${path}/${row.id}/edit` : undefined}>{action}</RecordActions>
-                                                </TableCell>
-                                            </TableRow>
-                                        );
-                                    })
-                                ) : (
+                {layout !== 'cards' && (
+                    <Card className="hidden min-w-0 overflow-hidden xl:block">
+                        <CardHeader className="flex-row items-center justify-between border-b px-4 py-3">
+                            <div className="space-y-1">
+                                <CardTitle className="text-sm">All {title.toLowerCase()}</CardTitle>
+                                <CardDescription className="text-xs">Review the details and available actions for each record.</CardDescription>
+                            </div>
+                            <Badge variant="secondary" className="text-[11px]">
+                                {rows.data.length} on this page
+                            </Badge>
+                        </CardHeader>
+                        <CardContent className="p-0">
+                            <Table aria-label={`${title} records`}>
+                                <TableHeader className="bg-muted/50">
                                     <TableRow>
-                                        <TableCell colSpan={columns.length + 1} className="h-32 text-center">
-                                            <p className="font-medium">No {title.toLowerCase()} found</p>
-                                            <p className="text-muted-foreground mt-1 text-sm">
-                                                {search ? 'Try another search.' : 'Add a record to get started.'}
-                                            </p>
-                                        </TableCell>
+                                        {columns.map((column) => (
+                                            <TableHead key={column.label} className="h-9 px-3 text-xs">
+                                                {column.label}
+                                            </TableHead>
+                                        ))}
+                                        <TableHead className="h-9 w-48 px-3 text-xs whitespace-nowrap">Actions</TableHead>
                                     </TableRow>
-                                )}
-                            </TableBody>
-                        </Table>
-                    </CardContent>
-                    {rows.links.length > 3 && (
-                        <CardFooter className="justify-between gap-3 border-t px-4 py-3 pt-3">
-                            <p className="text-muted-foreground text-sm">Showing {rows.data.length} records on this page</p>
-                            <nav className="flex flex-wrap justify-end gap-2" aria-label={`${title} pagination`}>
-                                {rows.links.map((link, index) => {
-                                    const label = link.label.replace(/&laquo;|&raquo;/g, '').trim();
-                                    const isPrevious = index === 0;
-                                    const isNext = index === rows.links.length - 1;
-                                    const content = (
-                                        <>
-                                            {isPrevious && <ArrowLeft aria-hidden="true" />}
-                                            {!isPrevious && !isNext && label}
-                                            {isNext && <ArrowRight aria-hidden="true" />}
-                                        </>
-                                    );
+                                </TableHeader>
+                                <TableBody>
+                                    {hasRecords ? (
+                                        rows.data.map((row) => {
+                                            const showEdit = !canEdit || canEdit(row);
+                                            const action = rowAction?.(row);
 
-                                    return link.url ? (
-                                        <Button
-                                            key={`${label}-${index}`}
-                                            size={isPrevious || isNext ? 'icon' : 'sm'}
-                                            variant={link.active ? 'default' : 'outline'}
-                                            asChild
-                                        >
-                                            <Link href={link.url} aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}>
-                                                {content}
-                                            </Link>
-                                        </Button>
+                                            return (
+                                                <TableRow key={row.id}>
+                                                    {columns.map((column, index) => (
+                                                        <TableCell
+                                                            key={column.label}
+                                                            className={`px-3 py-2 text-sm ${index === 0 ? 'font-medium' : ''}`}
+                                                        >
+                                                            {column.render(row) ?? <span className="text-muted-foreground">—</span>}
+                                                        </TableCell>
+                                                    ))}
+                                                    <TableCell className="px-3 py-2 whitespace-nowrap">
+                                                        <RecordActions editHref={showEdit ? `${path}/${row.id}/edit` : undefined}>
+                                                            {action}
+                                                        </RecordActions>
+                                                    </TableCell>
+                                                </TableRow>
+                                            );
+                                        })
                                     ) : (
-                                        <Button
-                                            key={`${label}-${index}`}
-                                            size={isPrevious || isNext ? 'icon' : 'sm'}
-                                            variant="outline"
-                                            disabled
-                                            aria-label={`${isPrevious ? 'Previous' : isNext ? 'Next' : `Page ${label}`} page unavailable`}
-                                        >
-                                            {content}
-                                        </Button>
-                                    );
-                                })}
-                            </nav>
-                        </CardFooter>
-                    )}
-                </Card>
+                                        <TableRow>
+                                            <TableCell colSpan={columns.length + 1} className="h-32 text-center">
+                                                <p className="font-medium">No {title.toLowerCase()} found</p>
+                                                <p className="text-muted-foreground mt-1 text-sm">
+                                                    {search ? 'Try another search.' : 'Add a record to get started.'}
+                                                </p>
+                                            </TableCell>
+                                        </TableRow>
+                                    )}
+                                </TableBody>
+                            </Table>
+                        </CardContent>
+                        {rows.links.length > 3 && (
+                            <CardFooter className="justify-between gap-3 border-t px-4 py-3 pt-3">
+                                <p className="text-muted-foreground text-sm">Showing {rows.data.length} records on this page</p>
+                                <nav className="flex flex-wrap justify-end gap-2" aria-label={`${title} pagination`}>
+                                    {rows.links.map((link, index) => {
+                                        const label = link.label.replace(/&laquo;|&raquo;/g, '').trim();
+                                        const isPrevious = index === 0;
+                                        const isNext = index === rows.links.length - 1;
+                                        const content = (
+                                            <>
+                                                {isPrevious && <ArrowLeft aria-hidden="true" />}
+                                                {!isPrevious && !isNext && label}
+                                                {isNext && <ArrowRight aria-hidden="true" />}
+                                            </>
+                                        );
+
+                                        return link.url ? (
+                                            <Button
+                                                key={`${label}-${index}`}
+                                                size={isPrevious || isNext ? 'icon' : 'sm'}
+                                                variant={link.active ? 'default' : 'outline'}
+                                                asChild
+                                            >
+                                                <Link
+                                                    href={link.url}
+                                                    aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}
+                                                >
+                                                    {content}
+                                                </Link>
+                                            </Button>
+                                        ) : (
+                                            <Button
+                                                key={`${label}-${index}`}
+                                                size={isPrevious || isNext ? 'icon' : 'sm'}
+                                                variant="outline"
+                                                disabled
+                                                aria-label={`${isPrevious ? 'Previous' : isNext ? 'Next' : `Page ${label}`} page unavailable`}
+                                            >
+                                                {content}
+                                            </Button>
+                                        );
+                                    })}
+                                </nav>
+                            </CardFooter>
+                        )}
+                    </Card>
+                )}
+                {layout === 'cards' && <PaginationCard title={title} rows={rows} />}
             </main>
         </AppLayout>
     );

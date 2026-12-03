@@ -22,7 +22,7 @@ class StoreLoanRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'student_id' => ['required', 'integer', Rule::exists('students', 'id')->whereNull('archived_at')],
+            'student_id' => ['required', 'integer', Rule::exists('students', 'id')->whereNull('archived_at')->whereNull('user_id')],
             'book_id' => ['required', 'integer', Rule::exists('books', 'id')],
             'issue_date' => [
                 'required',

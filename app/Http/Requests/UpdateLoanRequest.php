@@ -29,8 +29,14 @@ class UpdateLoanRequest extends FormRequest
             : today()->toDateString();
         $existingDueDate = $loan instanceof Loan ? $loan->due_date->toDateString() : null;
         $existingIssueDate = $loan instanceof Loan ? $loan->issue_date->toDateString() : null;
+        $studentRule = Rule::exists('students', 'id')->whereNull('archived_at');
+
+        if (! ($loan instanceof Loan && (int) $this->input('student_id') === (int) $loan->student_id)) {
+            $studentRule->whereNull('user_id');
+        }
+
         return [
-            'student_id' => ['required', 'integer', Rule::exists('students', 'id')->whereNull('archived_at')],
+            'student_id' => ['required', 'integer', $studentRule],
             'book_id' => ['required', 'integer', Rule::exists('books', 'id')],
             'issue_date' => [
                 'required',

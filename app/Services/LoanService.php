@@ -106,6 +106,13 @@ class LoanService
                 : 'All books in the catalog are currently on loan.',
             'students' => Student::query()
                 ->whereNull('archived_at')
+                ->where(function ($query) use ($loan): void {
+                    $query->whereNull('user_id');
+
+                    if ($loan !== null) {
+                        $query->orWhere('id', $loan->student_id);
+                    }
+                })
                 ->orderBy('student_name')->get(['id', 'student_number', 'student_name'])
                 ->map(fn (Student $student) => [
                     'id' => $student->id,
@@ -276,7 +283,7 @@ class LoanService
             $loanDuration = max(0, (int) $issueDate->diffInDays(Carbon::parse($lockedLoan->due_date)->startOfDay(), false));
 
             $lockedLoan->forceFill(['archived_at' => now()])->save();
-            $this->assertStudentCanBorrow((int) $lockedLoan->student_id);
+            $this->assertStudentCanBorrow((int) $lockedLoan->student_id, $lockedLoan);
 
             Loan::create([
                 'student_id' => $lockedLoan->student_id,
@@ -378,6 +385,12 @@ class LoanService
         if ($student->archived_at !== null) {
             throw ValidationException::withMessages([
                 'student_id' => 'An archived student cannot receive a loan.',
+            ]);
+        }
+
+        if ($student->user_id !== null && $except?->student_id !== $studentId) {
+            throw ValidationException::withMessages([
+                'student_id' => 'A librarian account cannot receive a student loan.',
             ]);
         }
 
