@@ -2,6 +2,9 @@
 
 namespace App\Models;
 
+use App\Services\LoanService;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -12,6 +15,7 @@ class Loan extends Model
         'student_id',
         'book_id',
         'issue_date',
+        'reserved_at',
         'due_date',
         'return_date',
         'fine_per_day',
@@ -19,6 +23,7 @@ class Loan extends Model
 
     protected $casts = [
         'issue_date'   => 'date',
+        'reserved_at'  => 'date',
         'due_date'     => 'date',
         'return_date'  => 'date',
         'fine_per_day' => 'decimal:2',
@@ -38,5 +43,20 @@ class Loan extends Model
     public function fine(): HasOne
     {
         return $this->hasOne(Fine::class);
+    }
+
+    public function scopeActive(Builder $query): Builder
+    {
+        $reservationCutoff = Carbon::today()
+            ->subDays(LoanService::RESERVATION_PICKUP_DAYS)
+            ->toDateString();
+
+        return $query
+            ->whereNull('archived_at')
+            ->whereNull('return_date')
+            ->where(function (Builder $query) use ($reservationCutoff): void {
+                $query->whereRaw('DATE(COALESCE(reserved_at, created_at)) >= DATE(issue_date)')
+                    ->orWhereRaw('DATE(COALESCE(reserved_at, created_at)) >= ?', [$reservationCutoff]);
+            });
     }
 }

@@ -26,12 +26,7 @@ class BookService
             ->select(['id', 'publisher_id', 'book_isbn', 'book_title', 'author_name'])
             ->with('publisher:id,publisher_name')
             ->withCount(['loans as active_loans_count' => function ($query): void {
-                $query->whereNull('return_date')
-                    ->whereNull('archived_at')
-                    ->where(function ($query): void {
-                        $query->whereRaw('DATE(created_at) >= DATE(issue_date)')
-                            ->orWhereDate('issue_date', '>=', today()->subDays(LoanService::RESERVATION_PICKUP_DAYS)->toDateString());
-                    });
+                $query->active();
             }])
             ->whereNull('archived_at')
             ->when($search !== null && $search !== '', function ($query) use ($search): void {
@@ -266,12 +261,7 @@ class BookService
             }
 
             $hasOpenLoan = $lockedBook->loans()
-                ->whereNull('return_date')
-                ->whereNull('archived_at')
-                ->where(function ($query): void {
-                    $query->whereRaw('DATE(created_at) >= DATE(issue_date)')
-                        ->orWhereDate('issue_date', '>=', today()->subDays(LoanService::RESERVATION_PICKUP_DAYS)->toDateString());
-                })
+                ->active()
                 ->exists();
 
             if ($hasOpenLoan) {

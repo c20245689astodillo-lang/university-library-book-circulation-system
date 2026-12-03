@@ -9,6 +9,7 @@ type Loan = {
     due_date: string;
     return_date: string | null;
     reservation_status: 'Reserved' | 'Expired' | 'Checked out' | 'Returned';
+    reservation_date: string | null;
     pickup_deadline: string | null;
     can_pick_up: boolean;
     student: { student_number: string; student_name: string };
@@ -20,7 +21,7 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
     const columns: ResourceColumn<Loan>[] = [
         { label: 'Student', render: (loan) => `${loan.student.student_name} (${loan.student.student_number})` },
         { label: 'Book', render: (loan) => `${loan.book.book_title} (${loan.book.book_isbn})` },
-        { label: 'Issue / pickup date', render: (loan) => loan.issue_date.slice(0, 10) },
+        { label: 'Issue date', render: (loan) => loan.issue_date.slice(0, 10) },
         { label: 'Due', render: (loan) => loan.due_date.slice(0, 10) },
         {
             label: 'Status',
@@ -33,7 +34,9 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
                     >
                         {loan.reservation_status}
                     </Badge>
-                    {loan.pickup_deadline && <span className="text-muted-foreground text-xs">Pick up until {loan.pickup_deadline}</span>}
+                    {loan.reservation_date && loan.pickup_deadline && (
+                        <span className="text-muted-foreground text-xs">Pick up from {loan.reservation_date} until {loan.pickup_deadline}</span>
+                    )}
                 </div>
             ),
         },

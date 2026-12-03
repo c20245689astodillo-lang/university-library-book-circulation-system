@@ -24,7 +24,7 @@ class LoanService
         $today = Carbon::today();
         $openLoans = $this->activeLoansQuery();
         $issuedLoans = (clone $openLoans)
-            ->whereRaw('DATE(created_at) >= DATE(issue_date)')
+            ->whereNull('reserved_at')
             ->whereDate('issue_date', '<=', $today);
 
         return [
@@ -56,7 +56,7 @@ class LoanService
         $search = $this->normalizeSearch($search);
 
         return Loan::query()
-            ->select(['id', 'student_id', 'book_id', 'issue_date', 'due_date', 'return_date', 'created_at', 'fine_per_day'])
+            ->select(['id', 'student_id', 'book_id', 'issue_date', 'reserved_at', 'due_date', 'return_date', 'created_at', 'fine_per_day'])
             ->whereNull('archived_at')
             ->with([
                 'student:id,student_number,student_name',
@@ -95,7 +95,7 @@ class LoanService
             ->pluck('aggregate', 'student_id');
         $unavailableBookLoans = (clone $openLoans)
             ->when($loan && $loan->return_date === null, fn ($query) => $query->where('id', '!=', $loan->id))
-            ->get(['book_id', 'issue_date', 'created_at'])
+            ->get(['book_id', 'issue_date', 'reserved_at', 'created_at'])
             ->keyBy('book_id');
 
         return [
@@ -178,6 +178,9 @@ class LoanService
     {
         $data = $this->sanitize($data);
         $data['fine_per_day'] = self::DEFAULT_FINE_PER_DAY;
+        $data['reserved_at'] = Carbon::parse($data['issue_date'])->startOfDay()->greaterThan(Carbon::today())
+            ? Carbon::today()->toDateString()
+            : null;
 
         return DB::transaction(function () use ($data): Loan {
             $studentId = (int) $data['student_id'];
@@ -219,6 +222,17 @@ class LoanService
 
         return DB::transaction(function () use ($loan, $data, $paymentStatus): bool {
             $loan = Loan::query()->lockForUpdate()->findOrFail($loan->getKey());
+            if (array_key_exists('issue_date', $data)) {
+                $issueDate = Carbon::parse($data['issue_date'])->startOfDay();
+                if ($issueDate->greaterThan(Carbon::today())) {
+                    $data['reserved_at'] = $loan->reserved_at?->toDateString()
+                        ?? ($this->isReservation($loan)
+                            ? $this->reservationDate($loan)->toDateString()
+                            : Carbon::today()->toDateString());
+                } else {
+                    $data['reserved_at'] = null;
+                }
+            }
             if ($paymentStatus !== null) {
                 $loan->student()->lockForUpdate()->firstOrFail();
             }
@@ -264,10 +278,10 @@ class LoanService
             }
 
             $today = Carbon::today();
-            $issueDate = Carbon::parse($lockedLoan->issue_date)->startOfDay();
-            $pickupDeadline = $issueDate->copy()->addDays(self::RESERVATION_PICKUP_DAYS);
+            $reservationDate = $this->reservationDate($lockedLoan);
+            $pickupDeadline = $reservationDate->copy()->addDays(self::RESERVATION_PICKUP_DAYS);
 
-            if ($today->lessThan($issueDate)) {
+            if ($today->lessThan($reservationDate)) {
                 throw ValidationException::withMessages([
                     'loan' => 'This reservation is not ready for pickup yet.',
                 ]);
@@ -280,6 +294,7 @@ class LoanService
             }
 
             $this->assertBookAvailable((int) $lockedLoan->book_id, $lockedLoan);
+            $issueDate = Carbon::parse($lockedLoan->issue_date)->startOfDay();
             $loanDuration = max(0, (int) $issueDate->diffInDays(Carbon::parse($lockedLoan->due_date)->startOfDay(), false));
 
             $lockedLoan->forceFill(['archived_at' => now()])->save();
@@ -331,23 +346,19 @@ class LoanService
 
     private function activeLoansQuery(): Builder
     {
-        return Loan::query()
-            ->whereNull('archived_at')
-            ->whereNull('return_date')
-            ->where(function (Builder $query): void {
-                $query->whereRaw('DATE(created_at) >= DATE(issue_date)')
-                    ->orWhereDate('issue_date', '>=', Carbon::today()->subDays(self::RESERVATION_PICKUP_DAYS)->toDateString());
-            });
+        return Loan::query()->active();
     }
 
     private function presentReservationState(Loan $loan): Loan
     {
+        $isReservation = $this->isReservation($loan);
+        $reservationDate = $isReservation ? $this->reservationDate($loan) : null;
         $loan->setAttribute('reservation_status', $this->reservationStatus($loan));
-        $loan->setAttribute('pickup_deadline', $this->isReservation($loan)
-            ? Carbon::parse($loan->issue_date)->addDays(self::RESERVATION_PICKUP_DAYS)->toDateString()
-            : null);
+        $loan->setAttribute('reservation_date', $reservationDate?->toDateString());
+        $loan->setAttribute('pickup_deadline', $reservationDate?->copy()->addDays(self::RESERVATION_PICKUP_DAYS)->toDateString());
         $loan->setAttribute('can_pick_up', $loan->reservation_status === 'Reserved'
-            && Carbon::today()->greaterThanOrEqualTo(Carbon::parse($loan->issue_date)->startOfDay()));
+            && $reservationDate !== null
+            && Carbon::today()->greaterThanOrEqualTo($reservationDate));
 
         return $loan;
     }
@@ -367,7 +378,12 @@ class LoanService
 
     private function isReservation(Loan $loan): bool
     {
+        if ($loan->reserved_at !== null) {
+            return true;
+        }
+
         return $loan->created_at !== null
+            && Carbon::parse($loan->issue_date)->startOfDay()->greaterThan(Carbon::today())
             && Carbon::parse($loan->created_at)->toDateString() < Carbon::parse($loan->issue_date)->toDateString();
     }
 
@@ -375,7 +391,12 @@ class LoanService
     {
         return $loan->return_date === null
             && $this->isReservation($loan)
-            && Carbon::today()->greaterThan(Carbon::parse($loan->issue_date)->addDays(self::RESERVATION_PICKUP_DAYS));
+            && Carbon::today()->greaterThan($this->reservationDate($loan)->addDays(self::RESERVATION_PICKUP_DAYS));
+    }
+
+    private function reservationDate(Loan $loan): Carbon
+    {
+        return Carbon::parse($loan->reserved_at ?? $loan->created_at ?? $loan->issue_date)->startOfDay();
     }
 
     private function assertStudentCanBorrow(int $studentId, ?Loan $except = null, bool $willBeActive = true): void
