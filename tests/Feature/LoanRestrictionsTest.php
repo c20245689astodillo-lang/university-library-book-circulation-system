@@ -53,7 +53,7 @@ class LoanRestrictionsTest extends TestCase
         $this->assertDatabaseCount('loans', 1);
     }
 
-    public function test_a_teacher_cannot_delete_an_unreturned_loan_or_archive_its_book(): void
+    public function test_an_unreturned_loan_cannot_be_archived_or_its_book_archived(): void
     {
         $this->actingAs(User::factory()->create());
         $student = $this->createStudent(10);
@@ -61,7 +61,7 @@ class LoanRestrictionsTest extends TestCase
         $loan = Loan::create($this->loanData($student, $book));
 
         $this->from(route('loans.index'))
-            ->delete(route('loans.destroy', $loan))
+            ->post(route('archives.archive', ['type' => 'loans', 'id' => $loan->id]))
             ->assertSessionHasErrors('loan');
 
         $this->from(route('books.index'))
@@ -72,7 +72,7 @@ class LoanRestrictionsTest extends TestCase
         $this->assertDatabaseHas('books', ['id' => $book->id, 'archived_at' => null]);
     }
 
-    public function test_a_teacher_cannot_delete_a_loan_with_an_unpaid_fine(): void
+    public function test_a_loan_with_an_unpaid_fine_cannot_be_archived(): void
     {
         $this->actingAs(User::factory()->create());
         $student = $this->createStudent(10);
@@ -81,7 +81,7 @@ class LoanRestrictionsTest extends TestCase
         Fine::create(['loan_id' => $loan->id, 'calculated_fine' => 20, 'payment_status' => 'unpaid']);
 
         $this->from(route('loans.index'))
-            ->delete(route('loans.destroy', $loan))
+            ->post(route('archives.archive', ['type' => 'loans', 'id' => $loan->id]))
             ->assertSessionHasErrors('loan');
 
         $this->assertDatabaseHas('fines', ['loan_id' => $loan->id, 'payment_status' => 'unpaid']);

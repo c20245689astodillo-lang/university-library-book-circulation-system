@@ -9,16 +9,16 @@ class StudentPolicy
 {
     public function view(User $user, Student $student): bool
     {
-        return $user->is_librarian;
+        return (bool) $user->is_librarian;
     }
 
     public function update(User $user, Student $student): bool
     {
-        return $user->is_librarian;
+        return (bool) $user->is_librarian;
     }
 
     public function delete(User $user, Student $student): bool
     {
-        return $user->is_librarian;
+        return (bool) $user->is_librarian;
     }
 }

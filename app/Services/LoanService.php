@@ -299,6 +299,17 @@ class LoanService
                 ]);
             }
 
+            $hasUnpaidFine = $lockedLoan->fine()
+                ->whereNull('archived_at')
+                ->where('payment_status', 'unpaid')
+                ->exists();
+
+            if ($hasUnpaidFine) {
+                throw ValidationException::withMessages([
+                    'loan' => 'A loan cannot be archived while its fine is unpaid.',
+                ]);
+            }
+
             $lockedLoan->forceFill(['archived_at' => now()])->save();
         });
     }

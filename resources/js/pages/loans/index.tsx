@@ -37,7 +37,8 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
             </Button>
         )}
         rowAction={(loan) => {
-            const canArchive = loan.return_date !== null || loan.reservation_status === 'Expired';
+            const canArchive = (loan.return_date !== null || loan.reservation_status === 'Expired')
+                && loan.fine?.payment_status !== 'unpaid';
 
             if (!loan.can_pick_up && !canArchive) return null;
 

@@ -9,16 +9,16 @@ class LoanPolicy
 {
     public function create(User $user): bool
     {
-        return $user->is_librarian;
+        return (bool) $user->is_librarian;
     }
 
     public function view(User $user, Loan $loan): bool
     {
-        return $user->is_librarian;
+        return (bool) $user->is_librarian;
     }
 
     public function update(User $user, Loan $loan): bool
     {
-        return $user->is_librarian && $loan->archived_at === null;
+        return (bool) $user->is_librarian && $loan->archived_at === null;
     }
 }
