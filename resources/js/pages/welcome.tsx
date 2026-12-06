@@ -36,9 +36,12 @@ export default function Welcome() {
             </Head>
             <div className="min-h-screen bg-[#f5f4ef] text-slate-950 dark:bg-slate-950 dark:text-slate-50">
                 <header className="sticky top-0 z-50 border-b border-slate-900/5 bg-[#f5f4ef]/95 backdrop-blur-md dark:border-white/10 dark:bg-slate-950/90">
-                    <div className="mx-auto flex min-h-20 w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
-                        <Link href="/" className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4">
-                            <AppLogoIcon alt="University Library logo" className="size-11 shrink-0 object-contain" />
+                    <div className="mx-auto flex min-h-20 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-6 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+                        <Link
+                            href="/"
+                            className="flex min-w-0 items-center gap-2 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 sm:gap-3"
+                        >
+                            <AppLogoIcon alt="University Library logo" className="size-10 shrink-0 object-contain sm:size-11" />
                             <span className="truncate text-sm font-semibold tracking-tight sm:text-base">University Library BCS</span>
                         </Link>
                         <nav
@@ -64,7 +67,7 @@ export default function Welcome() {
                                 About
                             </a>
                         </nav>
-                        <nav className="ml-auto flex flex-wrap items-center justify-end gap-2" aria-label="Account navigation">
+                        <nav className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2" aria-label="Account navigation">
                             {auth.user ? (
                                 <>
                                     <Button variant="ghost" size="sm" asChild>
@@ -79,10 +82,14 @@ export default function Welcome() {
                                 </>
                             ) : (
                                 <>
-                                    <Button variant="outline" asChild>
+                                    <Button
+                                        variant="outline"
+                                        className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-sm"
+                                        asChild
+                                    >
                                         <Link href={route('login')}>Sign in</Link>
                                     </Button>
-                                    <Button asChild>
+                                    <Button className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-sm" asChild>
                                         <Link href={route('register')}>
                                             Sign up <ArrowRight aria-hidden="true" />
                                         </Link>
