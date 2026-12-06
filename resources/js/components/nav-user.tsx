@@ -17,9 +17,13 @@ export function NavUser() {
             <SidebarMenuItem>
                 <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                        <SidebarMenuButton aria-label="Account menu" size="lg" className="text-sidebar-accent-foreground data-[state=open]:bg-sidebar-accent group">
-                            <UserInfo user={auth.user} />
-                            <ChevronsUpDown className="ml-auto size-4" />
+                        <SidebarMenuButton
+                            aria-label="Account menu"
+                            size="lg"
+                            className="group text-sidebar-accent-foreground hover:border-sidebar-border hover:bg-sidebar-accent/70 data-[state=open]:border-sidebar-border data-[state=open]:bg-sidebar-accent/70 h-auto min-h-12 rounded-xl border border-transparent px-3 py-2 transition-colors group-data-[collapsible=icon]:p-0!"
+                        >
+                            <UserInfo user={auth.user} showEmail />
+                            <ChevronsUpDown className="ml-auto size-4 group-data-[collapsible=icon]:hidden" />
                         </SidebarMenuButton>
                     </DropdownMenuTrigger>
                     <DropdownMenuContent

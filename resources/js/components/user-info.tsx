@@ -9,12 +9,12 @@ export function UserInfo({ user, showEmail = false, showName = true }: { user: U
         <>
             <Avatar className="h-8 w-8 overflow-hidden rounded-full">
                 <AvatarImage src={user.avatar} alt={user.name} />
-                <AvatarFallback className="rounded-lg bg-neutral-200 text-black dark:bg-neutral-700 dark:text-white">
+                <AvatarFallback className="rounded-lg bg-emerald-100 text-emerald-950 dark:bg-emerald-900 dark:text-emerald-100">
                     {getInitials(user.name)}
                 </AvatarFallback>
             </Avatar>
             {(showName || showEmail) && (
-                <div className="grid flex-1 text-left text-sm leading-tight">
+                <div className="grid min-w-0 flex-1 text-left text-sm leading-tight group-data-[collapsible=icon]:hidden">
                     {showName && <span className="truncate font-medium">{user.name}</span>}
                     {showEmail && <span className="text-muted-foreground truncate text-xs">{user.email}</span>}
                 </div>

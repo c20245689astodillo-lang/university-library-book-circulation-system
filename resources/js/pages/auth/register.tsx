@@ -36,8 +36,8 @@ export default function Register() {
     return (
         <AuthLayout title="Create your librarian account" description="Set up access to manage the catalog and loan circulation.">
             <Head title="Create librarian account" />
-            <form className="flex flex-col gap-6" onSubmit={submit}>
-                <div className="grid gap-6">
+            <form className="flex flex-col gap-4" onSubmit={submit}>
+                <div className="grid gap-4">
                     <div className="grid gap-2">
                         <Label htmlFor="name">Name</Label>
                         <Input
@@ -96,7 +96,7 @@ export default function Register() {
                         />
                         <InputError message={errors.password_confirmation} />
                     </div>
-                    <Button type="submit" className="mt-2 h-11 w-full shadow-sm" disabled={processing}>
+                    <Button type="submit" className="mt-1 h-11 w-full shadow-sm" disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
                         Create librarian account
                     </Button>

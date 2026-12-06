@@ -35,41 +35,69 @@ export default function Welcome() {
                 <meta name="description" content="Book catalog and loan circulation for the University Library BCS." />
             </Head>
             <div className="min-h-screen bg-[#f5f4ef] text-slate-950 dark:bg-slate-950 dark:text-slate-50">
-                <header className="mx-auto flex w-full max-w-7xl flex-wrap items-center justify-between gap-4 px-4 py-5 sm:px-6 lg:px-8">
-                    <Link href="/" className="flex items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4">
-                        <AppLogoIcon alt="University Library logo" className="size-11 shrink-0 object-contain" />
-                        <span className="text-sm font-semibold tracking-tight">University Library BCS</span>
-                    </Link>
-                    <nav className="flex w-full flex-wrap items-center justify-center gap-1 sm:w-auto sm:justify-end" aria-label="Main navigation">
-                        {auth.user ? (
-                            <>
-                                <Button variant="ghost" size="sm" asChild>
-                                    <Link href={route('dashboard')}>Dashboard</Link>
-                                </Button>
-                                <Button variant="ghost" size="sm" asChild>
-                                    <Link href="/books">Books</Link>
-                                </Button>
-                                <Button variant="ghost" size="sm" asChild>
-                                    <Link href="/loans">Loans</Link>
-                                </Button>
-                            </>
-                        ) : (
-                            <>
-                                <Button variant="outline" asChild>
-                                    <Link href={route('login')}>Sign in</Link>
-                                </Button>
-                                <Button asChild>
-                                    <Link href={route('register')}>
-                                        Sign up <ArrowRight aria-hidden="true" />
-                                    </Link>
-                                </Button>
-                            </>
-                        )}
-                    </nav>
+                <header className="sticky top-0 z-50 border-b border-slate-900/5 bg-[#f5f4ef]/95 backdrop-blur-md dark:border-white/10 dark:bg-slate-950/90">
+                    <div className="mx-auto flex min-h-20 w-full max-w-7xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
+                        <Link href="/" className="flex min-w-0 items-center gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4">
+                            <AppLogoIcon alt="University Library logo" className="size-11 shrink-0 object-contain" />
+                            <span className="truncate text-sm font-semibold tracking-tight sm:text-base">University Library BCS</span>
+                        </Link>
+                        <nav
+                            className="order-3 flex basis-full items-center justify-center gap-1 border-t border-slate-900/5 pt-2 lg:order-none lg:basis-auto lg:border-0 lg:pt-0 dark:border-white/10"
+                            aria-label="Main navigation"
+                        >
+                            <a
+                                href="#home"
+                                className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white/70 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
+                            >
+                                Home
+                            </a>
+                            <a
+                                href="#library-tools"
+                                className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white/70 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
+                            >
+                                Tools
+                            </a>
+                            <a
+                                href="#about"
+                                className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white/70 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
+                            >
+                                About
+                            </a>
+                        </nav>
+                        <nav className="ml-auto flex flex-wrap items-center justify-end gap-2" aria-label="Account navigation">
+                            {auth.user ? (
+                                <>
+                                    <Button variant="ghost" size="sm" asChild>
+                                        <Link href={route('dashboard')}>Dashboard</Link>
+                                    </Button>
+                                    <Button variant="ghost" size="sm" asChild>
+                                        <Link href="/books">Books</Link>
+                                    </Button>
+                                    <Button variant="ghost" size="sm" asChild>
+                                        <Link href="/loans">Loans</Link>
+                                    </Button>
+                                </>
+                            ) : (
+                                <>
+                                    <Button variant="outline" asChild>
+                                        <Link href={route('login')}>Sign in</Link>
+                                    </Button>
+                                    <Button asChild>
+                                        <Link href={route('register')}>
+                                            Sign up <ArrowRight aria-hidden="true" />
+                                        </Link>
+                                    </Button>
+                                </>
+                            )}
+                        </nav>
+                    </div>
                 </header>
 
                 <main>
-                    <section className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:px-8 lg:pt-14 lg:pb-24">
+                    <section
+                        id="home"
+                        className="mx-auto grid w-full max-w-7xl scroll-mt-32 items-center gap-10 px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:px-8 lg:pt-14 lg:pb-24"
+                    >
                         <div className="max-w-2xl">
                             <h1 className="max-w-xl text-5xl leading-[1.02] font-semibold tracking-[-0.045em] sm:text-6xl lg:text-7xl">
                                 Keep knowledge <span className="text-emerald-800 dark:text-emerald-300">in motion.</span>
@@ -86,9 +114,6 @@ export default function Welcome() {
                                         </Link>
                                     </Button>
                                 )}
-                                <Button size="lg" asChild>
-                                    <a href="#library-tools">Library tools</a>
-                                </Button>
                             </div>
                         </div>
 
@@ -131,7 +156,7 @@ export default function Welcome() {
 
                     <section
                         id="library-tools"
-                        className="border-y border-slate-200 bg-white/70 py-16 sm:py-20 dark:border-white/10 dark:bg-white/[0.03]"
+                        className="scroll-mt-32 border-y border-slate-200 bg-white/70 py-16 sm:py-20 dark:border-white/10 dark:bg-white/[0.03]"
                     >
                         <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
                             <div className="mb-8 flex flex-col justify-between gap-3 sm:flex-row sm:items-end">
@@ -168,7 +193,7 @@ export default function Welcome() {
 
                     <section
                         id="about"
-                        className="mx-auto grid w-full max-w-7xl items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:px-8 lg:py-24"
+                        className="mx-auto grid w-full max-w-7xl scroll-mt-32 items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:px-8 lg:py-24"
                     >
                         <figure className="relative order-2 h-[21rem] overflow-hidden rounded-[1.75rem] bg-slate-300 shadow-xl shadow-slate-900/10 sm:h-[27rem] lg:order-1">
                             <img
