@@ -39,7 +39,9 @@ class LoanController extends Controller
     {
         $loan = $this->service->create($request->validated());
 
-        $message = $loan->reservation_status === 'Reserved' ? 'Reservation created. Pick it up on the reservation date or within 3 days.' : 'Loan recorded.';
+        $message = $loan->reservation_status === 'Reserved'
+            ? 'Reservation created. Pick it up on the issue date or within the next 2 days (3 days total).'
+            : 'Loan recorded.';
 
         return redirect()->route('loans.index')->with('success', $message);
     }

@@ -47,16 +47,25 @@ class Loan extends Model
 
     public function scopeActive(Builder $query): Builder
     {
+        $today = Carbon::today()->toDateString();
         $reservationCutoff = Carbon::today()
-            ->subDays(LoanService::RESERVATION_PICKUP_DAYS)
+            ->subDays(LoanService::RESERVATION_PICKUP_DAYS - 1)
             ->toDateString();
 
         return $query
             ->whereNull('archived_at')
             ->whereNull('return_date')
-            ->where(function (Builder $query) use ($reservationCutoff): void {
-                $query->whereRaw('DATE(COALESCE(reserved_at, created_at)) >= DATE(issue_date)')
-                    ->orWhereRaw('DATE(COALESCE(reserved_at, created_at)) >= ?', [$reservationCutoff]);
+            ->where(function (Builder $query) use ($today, $reservationCutoff): void {
+                $query->where(function (Builder $query) use ($today): void {
+                    $query->whereNull('reserved_at')
+                        ->whereRaw('DATE(created_at) >= DATE(issue_date)')
+                        ->whereDate('issue_date', '<=', $today);
+                })->orWhere(function (Builder $query) use ($reservationCutoff): void {
+                    $query->where(function (Builder $query): void {
+                        $query->whereNotNull('reserved_at')
+                            ->orWhereRaw('DATE(created_at) < DATE(issue_date)');
+                    })->whereDate('issue_date', '>=', $reservationCutoff);
+                });
             });
     }
 }

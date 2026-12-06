@@ -279,7 +279,7 @@ class LoanService
 
             $today = Carbon::today();
             $reservationDate = $this->reservationDate($lockedLoan);
-            $pickupDeadline = $reservationDate->copy()->addDays(self::RESERVATION_PICKUP_DAYS);
+            $pickupDeadline = $this->pickupDeadline($reservationDate);
 
             if ($today->lessThan($reservationDate)) {
                 throw ValidationException::withMessages([
@@ -355,7 +355,7 @@ class LoanService
         $reservationDate = $isReservation ? $this->reservationDate($loan) : null;
         $loan->setAttribute('reservation_status', $this->reservationStatus($loan));
         $loan->setAttribute('reservation_date', $reservationDate?->toDateString());
-        $loan->setAttribute('pickup_deadline', $reservationDate?->copy()->addDays(self::RESERVATION_PICKUP_DAYS)->toDateString());
+        $loan->setAttribute('pickup_deadline', $reservationDate ? $this->pickupDeadline($reservationDate)->toDateString() : null);
         $loan->setAttribute('can_pick_up', $loan->reservation_status === 'Reserved'
             && $reservationDate !== null
             && Carbon::today()->greaterThanOrEqualTo($reservationDate));
@@ -391,12 +391,17 @@ class LoanService
     {
         return $loan->return_date === null
             && $this->isReservation($loan)
-            && Carbon::today()->greaterThan($this->reservationDate($loan)->addDays(self::RESERVATION_PICKUP_DAYS));
+            && Carbon::today()->greaterThan($this->pickupDeadline($this->reservationDate($loan)));
     }
 
     private function reservationDate(Loan $loan): Carbon
     {
-        return Carbon::parse($loan->reserved_at ?? $loan->created_at ?? $loan->issue_date)->startOfDay();
+        return Carbon::parse($loan->issue_date)->startOfDay();
+    }
+
+    private function pickupDeadline(Carbon $reservationDate): Carbon
+    {
+        return $reservationDate->copy()->addDays(self::RESERVATION_PICKUP_DAYS - 1);
     }
 
     private function assertStudentCanBorrow(int $studentId, ?Loan $except = null, bool $willBeActive = true): void

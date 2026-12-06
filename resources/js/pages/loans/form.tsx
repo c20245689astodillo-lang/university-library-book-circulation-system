@@ -65,7 +65,8 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
             label: 'Issue date',
             type: 'date',
             required: true,
-            description: 'A date today creates a loan immediately. A future date reserves the book, with pickup available from the reservation date through 3 days later.',
+            description:
+                'A date today creates a loan immediately. A future date reserves the book, with pickup available on the issue date and for the next 2 days (3 days total).',
             min: loan?.issue_date.slice(0, 10) ?? today,
             max: addDays(today, 5),
             dateOffset: { target: 'due_date', days: 10 },
@@ -80,34 +81,36 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
             maxDateOffset: {
                 source: 'issue_date',
                 days: 10,
-                preserveValue: loan
-                    ? { value: loan.due_date.slice(0, 10), whenSourceEquals: loan.issue_date.slice(0, 10) }
-                    : undefined,
+                preserveValue: loan ? { value: loan.due_date.slice(0, 10), whenSourceEquals: loan.issue_date.slice(0, 10) } : undefined,
             },
         },
         ...(editing
-            ? [{
-                  name: 'return_date',
-                  label: 'Return date',
-                  type: 'date' as const,
-                  minFrom: 'issue_date',
-                  max: today,
-                  todayAction: { label: 'Mark returned today', value: today, disabledUntilField: 'issue_date' },
-              }]
+            ? [
+                  {
+                      name: 'return_date',
+                      label: 'Return date',
+                      type: 'date' as const,
+                      minFrom: 'issue_date',
+                      max: today,
+                      todayAction: { label: 'Mark returned today', value: today, disabledUntilField: 'issue_date' },
+                  },
+              ]
             : []),
         { name: 'fine_per_day', label: 'Fine per overdue day', type: 'number', required: true, disabled: true, max: 999999.99, decimalPlaces: 2 },
         ...(loan?.fine
-            ? [{
-                  name: 'payment_status',
-                  label: 'Fine payment status',
-                  type: 'select' as const,
-                  required: true,
-                  description: `Calculated fine: PHP ${Number(loan.fine.calculated_fine).toFixed(2)}.`,
-                  options: [
-                      { value: 'unpaid', label: 'Unpaid' },
-                      { value: 'paid', label: 'Paid' },
-                  ],
-              }]
+            ? [
+                  {
+                      name: 'payment_status',
+                      label: 'Fine payment status',
+                      type: 'select' as const,
+                      required: true,
+                      description: `Calculated fine: PHP ${Number(loan.fine.calculated_fine).toFixed(2)}.`,
+                      options: [
+                          { value: 'unpaid', label: 'Unpaid' },
+                          { value: 'paid', label: 'Paid' },
+                      ],
+                  },
+              ]
             : []),
     ];
 
