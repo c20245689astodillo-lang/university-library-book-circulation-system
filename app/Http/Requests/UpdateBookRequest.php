@@ -148,6 +148,12 @@ class UpdateBookRequest extends FormRequest
                 return;
             }
 
+            if (BookTextRules::hasUnusualAuthorVowelSequence($value)) {
+                $fail('The author name contains an unusual vowel sequence; check it for typing errors.');
+
+                return;
+            }
+
             if ($this->hasSuspiciousLetterSequence($value)) {
                 $fail('The author name contains an unusual letter sequence; check it for typing errors.');
             }

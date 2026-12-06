@@ -24,7 +24,21 @@ class BookTextRules
         return preg_match('~\p{N}~u', $value) !== 1
             && preg_match('~^[\p{L}\p{M}]+(?:[ .,\x27\x{2019}\-]+[\p{L}\p{M}]+)*\.?$~u', $value) === 1
             && preg_match('~(\p{L})\1{4,}~iu', $value) !== 1
+            && ! self::hasUnusualAuthorVowelSequence($value)
             && ! self::hasSuspiciousLetterSequence($value);
+    }
+
+    public static function hasUnusualAuthorVowelSequence(string $value): bool
+    {
+        $words = preg_split('~[^\p{L}\p{M}]+~u', $value, -1, PREG_SPLIT_NO_EMPTY) ?: [];
+
+        foreach ($words as $word) {
+            if (preg_match('~([aeiouyÿ])([aeiouyÿ])\1\2~iu', $word) === 1) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     public static function isValidPublisherName(string $value): bool
