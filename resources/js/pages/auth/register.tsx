@@ -98,7 +98,7 @@ export default function Register() {
                     </div>
                     <Button type="submit" className="mt-1 h-11 w-full shadow-sm" disabled={processing}>
                         {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}
-                        Create librarian account
+                        Create account
                     </Button>
                 </div>
                 <div className="text-muted-foreground text-center text-sm">

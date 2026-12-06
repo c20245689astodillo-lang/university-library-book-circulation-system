@@ -1,6 +1,6 @@
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -75,16 +75,18 @@ function PaginationCard({ title, rows }: { title: string; rows: Paginated<unknow
                         );
 
                         return link.url ? (
-                            <Button
+                            <Link
                                 key={`${label}-${index}`}
-                                size={isPrevious || isNext ? 'icon' : 'sm'}
-                                variant={link.active ? 'default' : 'outline'}
-                                asChild
+                                href={link.url}
+                                aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}
+                                aria-current={link.active ? 'page' : undefined}
+                                className={`${buttonVariants({
+                                    size: isPrevious || isNext ? 'icon' : 'sm',
+                                    variant: link.active ? 'default' : 'outline',
+                                })} cursor-pointer`}
                             >
-                                <Link href={link.url} aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}>
-                                    {content}
-                                </Link>
-                            </Button>
+                                {content}
+                            </Link>
                         ) : (
                             <Button
                                 key={`${label}-${index}`}
@@ -324,19 +326,18 @@ export default function ResourceIndex<T extends { id: number }>({
                                         );
 
                                         return link.url ? (
-                                            <Button
+                                            <Link
                                                 key={`${label}-${index}`}
-                                                size={isPrevious || isNext ? 'icon' : 'sm'}
-                                                variant={link.active ? 'default' : 'outline'}
-                                                asChild
+                                                href={link.url}
+                                                aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}
+                                                aria-current={link.active ? 'page' : undefined}
+                                                className={`${buttonVariants({
+                                                    size: isPrevious || isNext ? 'icon' : 'sm',
+                                                    variant: link.active ? 'default' : 'outline',
+                                                })} cursor-pointer`}
                                             >
-                                                <Link
-                                                    href={link.url}
-                                                    aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}
-                                                >
-                                                    {content}
-                                                </Link>
-                                            </Button>
+                                                {content}
+                                            </Link>
                                         ) : (
                                             <Button
                                                 key={`${label}-${index}`}
@@ -354,7 +355,13 @@ export default function ResourceIndex<T extends { id: number }>({
                         )}
                     </Card>
                 )}
-                {layout === 'cards' && <PaginationCard title={title} rows={rows} />}
+                {layout === 'cards' ? (
+                    <PaginationCard title={title} rows={rows} />
+                ) : (
+                    <div className="xl:hidden">
+                        <PaginationCard title={title} rows={rows} />
+                    </div>
+                )}
             </main>
         </AppLayout>
     );
