@@ -12,7 +12,19 @@ type Book = {
 };
 
 type ArchiveType = 'books' | 'loans';
-type ArchivedRecord = { id: number; type: ArchiveType; name: string; details: string; archived_at: string };
+type ArchivedRecord = {
+    id: number;
+    type: ArchiveType;
+    name: string;
+    archived_at: string;
+    book_code?: string;
+    author?: string;
+    publisher?: string;
+    student_name?: string;
+    student_number?: string;
+    issue_date?: string;
+    return_date?: string;
+};
 type Filters = { search?: string };
 type BooksPageProps =
     | { isArchives: true; records: Paginated<ArchivedRecord>; archiveType: ArchiveType; filters: Filters }
@@ -25,11 +37,23 @@ const archiveCategories: { type: ArchiveType; label: string }[] = [
 
 export default function BooksIndex(props: BooksPageProps) {
     if (props.isArchives) {
-        const columns: ResourceColumn<ArchivedRecord>[] = [
-            { label: 'Record', render: (record) => record.name },
-            { label: 'Details', render: (record) => record.details },
-            { label: 'Archived on', render: (record) => record.archived_at },
-        ];
+        const columns: ResourceColumn<ArchivedRecord>[] =
+            props.archiveType === 'books'
+                ? [
+                      { label: 'Book title', render: (record) => record.name },
+                      { label: 'Book code', render: (record) => record.book_code ?? '—' },
+                      { label: 'Author', render: (record) => record.author ?? '—' },
+                      { label: 'Publisher', render: (record) => record.publisher ?? '—' },
+                      { label: 'Archived on', render: (record) => record.archived_at },
+                  ]
+                : [
+                      { label: 'Book title', render: (record) => record.name },
+                      { label: 'Student', render: (record) => record.student_name ?? '—' },
+                      { label: 'Student number', render: (record) => record.student_number ?? '—' },
+                      { label: 'Issue date', render: (record) => record.issue_date ?? '—' },
+                      { label: 'Return date', render: (record) => record.return_date ?? '—' },
+                      { label: 'Archived on', render: (record) => record.archived_at },
+                  ];
 
         return (
             <ResourceIndex
@@ -40,7 +64,7 @@ export default function BooksIndex(props: BooksPageProps) {
                 canCreate={false}
                 canEdit={() => false}
                 search={props.filters.search ?? ''}
-                headerAction={(
+                headerAction={
                     <nav aria-label="Archive categories" className="flex flex-wrap gap-1 rounded-lg border p-1">
                         {archiveCategories.map((category) => (
                             <Button key={category.type} variant={props.archiveType === category.type ? 'default' : 'ghost'} size="sm" asChild>
@@ -48,10 +72,12 @@ export default function BooksIndex(props: BooksPageProps) {
                             </Button>
                         ))}
                     </nav>
-                )}
+                }
                 rowAction={(record) => (
                     <Button variant="outline" size="sm" asChild>
-                        <Link href={`/archives/${record.type}/${record.id}/restore`} method="post" as="button">Restore</Link>
+                        <Link href={`/archives/${record.type}/${record.id}/restore`} method="post" as="button">
+                            Restore
+                        </Link>
                     </Button>
                 )}
             />
@@ -72,18 +98,24 @@ export default function BooksIndex(props: BooksPageProps) {
             rows={props.books}
             columns={columns}
             search={props.filters.search ?? ''}
-            headerAction={(
+            headerAction={
                 <Button variant="outline" asChild>
                     <Link href="/archives">View Archives</Link>
                 </Button>
-            )}
-            rowAction={(book) => book.active_loans_count > 0 ? (
-                <Button variant="outline" size="sm" disabled title="Return the book before archiving it">Archive</Button>
-            ) : (
-                <Button variant="outline" size="sm" asChild>
-                    <Link href={`/archives/books/${book.id}/archive`} method="post" as="button">Archive</Link>
-                </Button>
-            )}
+            }
+            rowAction={(book) =>
+                book.active_loans_count > 0 ? (
+                    <Button variant="outline" size="sm" disabled title="Return the book before archiving it">
+                        Archive
+                    </Button>
+                ) : (
+                    <Button variant="outline" size="sm" asChild>
+                        <Link href={`/archives/books/${book.id}/archive`} method="post" as="button">
+                            Archive
+                        </Link>
+                    </Button>
+                )
+            }
         />
     );
 }
