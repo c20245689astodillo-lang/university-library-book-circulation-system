@@ -65,8 +65,7 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
             label: 'Issue date',
             type: 'date',
             required: true,
-            description:
-                'A date today creates a loan immediately. A future date reserves the book, with pickup available on the issue date and for the next 2 days (3 days total).',
+            description: 'Today starts the loan. For future dates, pick up on the issue date or within 2 days.',
             min: loan?.issue_date.slice(0, 10) ?? today,
             max: addDays(today, 5),
             dateOffset: { target: 'due_date', days: 10 },
