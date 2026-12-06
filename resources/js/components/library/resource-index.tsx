@@ -75,7 +75,7 @@ function PaginationCard({ title, rows }: { title: string; rows: Paginated<unknow
                         );
 
                         return link.url ? (
-                            <Link
+                            <a
                                 key={`${label}-${index}`}
                                 href={link.url}
                                 aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}
@@ -86,7 +86,7 @@ function PaginationCard({ title, rows }: { title: string; rows: Paginated<unknow
                                 })} cursor-pointer`}
                             >
                                 {content}
-                            </Link>
+                            </a>
                         ) : (
                             <Button
                                 key={`${label}-${index}`}
@@ -326,7 +326,7 @@ export default function ResourceIndex<T extends { id: number }>({
                                         );
 
                                         return link.url ? (
-                                            <Link
+                                            <a
                                                 key={`${label}-${index}`}
                                                 href={link.url}
                                                 aria-label={isPrevious ? 'Previous page' : isNext ? 'Next page' : `Page ${label}`}
@@ -337,7 +337,7 @@ export default function ResourceIndex<T extends { id: number }>({
                                                 })} cursor-pointer`}
                                             >
                                                 {content}
-                                            </Link>
+                                            </a>
                                         ) : (
                                             <Button
                                                 key={`${label}-${index}`}

@@ -7,6 +7,8 @@ import { ArrowRight, BookOpen, Clock3, RotateCcw } from 'lucide-react';
 
 const libraryHeroImage = '/library-hero.webp?v=2mb';
 const readingRoomImage = '/library-reading-room.webp?v=2mb';
+const navigationLinkClassName =
+    'rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white/70 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-emerald-200';
 
 const focusAreas = [
     {
@@ -48,55 +50,44 @@ export default function Welcome() {
                             className="order-3 flex basis-full items-center justify-center gap-1 border-t border-slate-900/5 pt-2 lg:order-none lg:basis-auto lg:border-0 lg:pt-0 dark:border-white/10"
                             aria-label="Main navigation"
                         >
-                            <a
-                                href="#home"
-                                className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white/70 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-                            >
-                                Home
-                            </a>
-                            <a
-                                href="#library-tools"
-                                className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white/70 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-                            >
-                                Tools
-                            </a>
-                            <a
-                                href="#about"
-                                className="rounded-full px-3 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-white/70 hover:text-emerald-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-800 dark:text-slate-300 dark:hover:bg-white/10 dark:hover:text-emerald-200"
-                            >
-                                About
-                            </a>
-                        </nav>
-                        <nav className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2" aria-label="Account navigation">
                             {auth.user ? (
                                 <>
-                                    <Button variant="ghost" size="sm" asChild>
-                                        <Link href={route('dashboard')}>Dashboard</Link>
-                                    </Button>
-                                    <Button variant="ghost" size="sm" asChild>
-                                        <Link href="/books">Books</Link>
-                                    </Button>
-                                    <Button variant="ghost" size="sm" asChild>
-                                        <Link href="/loans">Loans</Link>
-                                    </Button>
+                                    <Link href={route('dashboard')} className={navigationLinkClassName}>
+                                        Dashboard
+                                    </Link>
+                                    <Link href="/books" className={navigationLinkClassName}>
+                                        Books
+                                    </Link>
+                                    <Link href="/loans" className={navigationLinkClassName}>
+                                        Loans
+                                    </Link>
                                 </>
                             ) : (
                                 <>
-                                    <Button
-                                        variant="outline"
-                                        className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-sm"
-                                        asChild
-                                    >
-                                        <Link href={route('login')}>Sign in</Link>
-                                    </Button>
-                                    <Button className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-sm" asChild>
-                                        <Link href={route('register')}>
-                                            Sign up <ArrowRight aria-hidden="true" />
-                                        </Link>
-                                    </Button>
+                                    <a href="#home" className={navigationLinkClassName}>
+                                        Home
+                                    </a>
+                                    <a href="#library-tools" className={navigationLinkClassName}>
+                                        Tools
+                                    </a>
+                                    <a href="#about" className={navigationLinkClassName}>
+                                        About
+                                    </a>
                                 </>
                             )}
                         </nav>
+                        {!auth.user && (
+                            <nav className="ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2" aria-label="Account navigation">
+                                <Button variant="outline" className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-sm" asChild>
+                                    <Link href={route('login')}>Sign in</Link>
+                                </Button>
+                                <Button className="h-9 px-3 text-xs sm:h-10 sm:px-4 sm:text-sm" asChild>
+                                    <Link href={route('register')}>
+                                        Sign up <ArrowRight aria-hidden="true" />
+                                    </Link>
+                                </Button>
+                            </nav>
+                        )}
                     </div>
                 </header>
 
