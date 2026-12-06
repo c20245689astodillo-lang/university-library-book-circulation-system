@@ -12,6 +12,7 @@ return Application::configure(basePath: dirname(__DIR__))
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
     )
+    ->withCommands()
     ->withMiddleware(function (Middleware $middleware) {
         // Added by EnvKit so shared (public) URLs keep the https scheme and
         // public host. Trusts loopback only (the tunnel/Octane proxy); remove to opt out.
