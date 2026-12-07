@@ -59,16 +59,30 @@ class Loan extends Model
             ->whereNull('archived_at')
             ->whereNull('return_date')
             ->where(function (Builder $query) use ($today, $reservationCutoff): void {
+                // `created_at` is a timestamp and can fall on the previous UTC date.
+                // The date-only `issue_date` and `reserved_at` determine checkout state.
                 $query->where(function (Builder $query) use ($today): void {
                     $query->whereNull('reserved_at')
-                        ->whereRaw('DATE(created_at) >= DATE(issue_date)')
                         ->whereDate('issue_date', '<=', $today);
-                })->orWhere(function (Builder $query) use ($reservationCutoff): void {
+                })->orWhere(function (Builder $query) use ($today, $reservationCutoff): void {
                     $query->where(function (Builder $query): void {
                         $query->whereNotNull('reserved_at')
-                            ->orWhereRaw('DATE(created_at) < DATE(issue_date)');
+                            ->orWhere(function (Builder $query) use ($today): void {
+                                $query->whereNull('reserved_at')
+                                    ->whereDate('issue_date', '>', $today)
+                                    ->whereRaw('DATE(created_at) < DATE(issue_date)');
+                            });
                     })->whereDate('issue_date', '>=', $reservationCutoff);
                 });
             });
+    }
+
+    public function scopeCheckedOut(Builder $query): Builder
+    {
+        return $query
+            ->whereNull('archived_at')
+            ->whereNull('return_date')
+            ->whereNull('reserved_at')
+            ->whereDate('issue_date', '<=', Carbon::today()->toDateString());
     }
 }

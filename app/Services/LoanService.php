@@ -89,7 +89,7 @@ class LoanService
     {
         $openLoans = $this->activeLoansQuery();
         $activeBookCount = Book::query()->whereNull('archived_at')->count();
-        $activeLoanCounts = (clone $openLoans)
+        $activeLoanCounts = $this->checkedOutLoansQuery()
             ->selectRaw('student_id, COUNT(*) as aggregate')
             ->groupBy('student_id')
             ->pluck('aggregate', 'student_id');
@@ -349,6 +349,11 @@ class LoanService
         return Loan::query()->active();
     }
 
+    private function checkedOutLoansQuery(): Builder
+    {
+        return Loan::query()->checkedOut();
+    }
+
     private function presentReservationState(Loan $loan): Loan
     {
         $isReservation = $this->isReservation($loan);
@@ -421,7 +426,7 @@ class LoanService
         }
 
         if ($willBeActive) {
-            $activeLoanCount = $this->activeLoansQuery()
+            $activeLoanCount = $this->checkedOutLoansQuery()
                 ->where('student_id', $studentId)
                 ->when($except, fn ($query) => $query->where('id', '!=', $except->id))
                 ->count();
