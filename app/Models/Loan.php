@@ -65,7 +65,7 @@ class Loan extends Model
                     $query->whereNull('reserved_at')
                         ->whereDate('issue_date', '<=', $today);
                 })->orWhere(function (Builder $query) use ($today, $reservationCutoff): void {
-                    $query->where(function (Builder $query): void {
+                    $query->where(function (Builder $query) use ($today): void {
                         $query->whereNotNull('reserved_at')
                             ->orWhere(function (Builder $query) use ($today): void {
                                 $query->whereNull('reserved_at')
