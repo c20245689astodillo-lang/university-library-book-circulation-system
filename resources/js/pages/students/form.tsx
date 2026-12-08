@@ -26,7 +26,7 @@ export default function StudentForm({ student, nextStudentNumber }: Props) {
     const fields: FormField[] = [
         {
             name: 'student_number',
-            label: 'Student number (assigned automatically)',
+            label: 'Student number',
             type: 'text',
             required: true,
             maxLength: 8,
@@ -34,9 +34,7 @@ export default function StudentForm({ student, nextStudentNumber }: Props) {
             title: 'Use the format YYYY-NNN, such as 2024-009.',
             autoComplete: 'off',
             readOnly: true,
-            description: student
-                ? 'This number stays fixed so the student’s loan history remains connected.'
-                : 'The next number is assigned when you save. If another librarian saves first, refresh to see the updated number.',
+            description: student ? 'This number stays fixed so the student’s loan history remains connected.' : undefined,
         },
         {
             name: 'student_name',
@@ -61,7 +59,7 @@ export default function StudentForm({ student, nextStudentNumber }: Props) {
             description:
                 student && !student.student_email.toLocaleLowerCase().endsWith('@gmail.com')
                     ? 'The existing address is kept. If you change it, enter a Gmail address ending in @gmail.com.'
-                    : 'Enter the student’s Gmail address. It will be saved in lowercase.',
+                    : 'Enter the student’s Gmail address.',
         },
     ];
 

@@ -43,7 +43,7 @@ export default function StudentsIndex({ students, filters, isArchived = false }:
             headerAction={
                 <Button variant="outline" asChild>
                     <Link href={isArchived ? '/students' : '/students/archives'}>
-                        {isArchived ? 'Active students' : 'View archived students'}
+                        {isArchived ? 'Back to Students' : 'View Archives'}
                     </Link>
                 </Button>
             }
