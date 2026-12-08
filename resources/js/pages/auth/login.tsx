@@ -98,7 +98,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
                     </Button>
                 </div>
                 <div className="text-muted-foreground text-center text-sm">
-                    Need a librarian account?{' '}
+                    Need an account?{' '}
                     <TextLink href={route('register')} className="text-emerald-800 dark:text-emerald-300">
                         Sign up
                     </TextLink>

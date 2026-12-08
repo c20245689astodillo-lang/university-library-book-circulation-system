@@ -59,8 +59,6 @@ class Loan extends Model
             ->whereNull('archived_at')
             ->whereNull('return_date')
             ->where(function (Builder $query) use ($today, $reservationCutoff): void {
-                // `created_at` is a timestamp and can fall on the previous UTC date.
-                // The date-only `issue_date` and `reserved_at` determine checkout state.
                 $query->where(function (Builder $query) use ($today): void {
                     $query->whereNull('reserved_at')
                         ->where('issue_date', '<=', $today);

@@ -17,7 +17,6 @@ type DashboardStats = {
     overdueLoans: number;
     dueSoon: number;
     unpaidFineCount: number;
-    unpaidFineTotal: number;
 };
 
 type RecentLoan = {
@@ -332,8 +331,7 @@ export default function Dashboard({
                                         Fine payments
                                     </CardTitle>
                                     <CardDescription>
-                                        Overdue books accrue daily until returned. Mark the current balance paid or unpaid. Unpaid total:{' '}
-                                        {formatPHP(stats.unpaidFineTotal)}.
+                                        Overdue books accrue daily until returned. Mark the current balance paid or unpaid.
                                     </CardDescription>
                                 </div>
                                 <Button size="sm" variant="outline" asChild>

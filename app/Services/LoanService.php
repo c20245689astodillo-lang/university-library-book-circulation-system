@@ -53,7 +53,6 @@ class LoanService
                     ->whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(3)->toDateString()])
                     ->count(),
                 'unpaidFineCount' => (clone $activeFines)->where('payment_status', 'unpaid')->count(),
-                'unpaidFineTotal' => (float) (clone $activeFines)->where('payment_status', 'unpaid')->sum('calculated_fine'),
             ],
             'recentLoans' => Loan::query()
                 ->with([
