@@ -1,10 +1,12 @@
-
-
 # University Library Book Circulation System
 
 **Student:** Raijen C. Astodillo | **Section:** BSIS 3B
 
 A Laravel 12 and Inertia React application for a librarian to manage a university library catalogue and book circulation.
+
+## Live application
+
+[Open the deployed application on Railway](https://ulbc-system-production.up.railway.app/).
 
 ## What the librarian uses
 
@@ -16,7 +18,7 @@ The assignment asks for five normalized library tables and names **Book** and **
 
 Students, publishers, and fines support those two work areas. They do not need separate dashboard pages for this project. The `users` table is Laravel's login/account table; it is separate from the five library domain tables.
 
-For a fresh local database, `php artisan migrate --seed` loads sample publishers, 8 fictional students, and 10 books. Create an account through **Sign up** to start using the system; every new account is a librarian, and any valid existing account becomes a librarian when it logs in.
+For a fresh local database, `php artisan migrate --seed` loads sample publishers, 8 fictional students, and 10 books. Create an account through **Sign up** to start using the system. This classroom demo assigns the librarian role to newly registered accounts and upgrades existing accounts at login; use a staff-only registration or account-provisioning process before using real library records.
 
 ## Architecture
 
@@ -77,6 +79,17 @@ flowchart LR
 | User access and account records | Laravel authentication and user accounts |
 | Interface pages | Inertia pages for books, loans, and authentication |
 
+## Real-world circulation decisions
+
+The system is designed to help a librarian keep track of limited copies, avoid conflicting checkouts, and apply circulation rules consistently:
+
+- **Avoid assigning one copy twice:** loan creation and reservation pickup run in transactions, lock the selected book, and recheck its availability before saving.
+- **Share books fairly:** each student can have up to two active items total, counting both checked-out books and reservations. Reservations use a slot immediately, so a student cannot hold a reservation and then exceed the limit at pickup.
+- **Release uncollected reservations:** a reserved copy is held for a three-day pickup window; after that, it becomes available to other students.
+- **Make expectations predictable:** the prototype caps loans at ten days, accrues overdue fines at PHP 20 per day while a book is still out, and blocks new borrowing when a student's unpaid fines exceed PHP 500. If another overdue day accrues after payment, the new balance becomes unpaid.
+- **Track fine payments:** the dashboard lists recent fines, shows the unpaid total, and lets the librarian mark each fine paid or unpaid.
+- **Reduce manual follow-up:** the dashboard highlights active, overdue, and soon-due checkouts. Librarians can archive and restore eligible records to keep current lists manageable while retaining recent history.
+
 The Eloquent models define fillable domain attributes and relationships matching the schema:
 
 | Model | Fillable attributes | Relationships |
@@ -135,10 +148,10 @@ erDiagram
 1. A user visits an Inertia React page. Authenticated resource routes send the request to the matching controller.
 2. Store and update actions use their Form Requests for authorization and validation, then pass validated data to the matching service.
 3. Services sanitize data, apply business rules, run transactions, and persist through Eloquent models. Controllers and routes handle request/response flow without domain calculations or direct resource writes.
-4. Loan creation checks the student's unpaid fine total and is rejected when that total exceeds PHP 500. Returning or updating a loan recalculates `calculated_fine = max(0, return_date - due_date in days) * fine_per_day`, rounded to two decimals, in the same transaction.
+4. The dashboard refreshes fines for overdue open loans through today; returning or updating a loan finalizes the amount as `max(0, assessment_date - due_date in days) * fine_per_day`, rounded to two decimals. Loan creation checks the student's unpaid fine total and is rejected when that total exceeds PHP 500.
 5. The controller renders the resulting page or redirects back to the resource list.
 
-There is no student account type: signing up creates a librarian account, and any valid login is treated as a librarian. The librarian records loans using students and books already in the library tables. Emails are stored in lowercase. Returning a late book creates or updates its fine using `overdue_days * fine_per_day`; a student with more than PHP 500 in unpaid fines cannot receive another loan.
+There is no student account type: signing up creates a librarian account, and any valid login is treated as a librarian. The librarian records loans using students and books already in the library tables. Emails are stored in lowercase. An overdue loan accrues `overdue_days * fine_per_day`; paying the current amount does not stop daily charges while the book remains overdue. A student with more than PHP 500 in unpaid fines cannot receive another loan.
 
 ## Run locally
 
@@ -151,8 +164,14 @@ npm install
 npm run build
 ```
 
-For local development, `composer run dev` starts Laravel, the queue listener, and Vite; open `http://127.0.0.1:8000`. `npm run dev` starts Vite only, so Laravel and MySQL must also be running.
+For local development, `composer run dev` starts Laravel, the queue listener, and Vite; open `http://127.0.0.1:8000`. `npm run dev` starts Vite only, so Laravel and the database configured in `.env` must also be running. The example environment uses SQLite; if you choose MySQL, configure its connection values in `.env` and start the MySQL service.
 
-After the local database is seeded, open the login page and use the librarian credentials above. The sample student and book records appear in the loan form dropdowns.
+After the local database is seeded, use **Sign up** to create the librarian account, then sign in. The sample student and book records appear in the loan form dropdowns.
 
-In EnvKit, the `.test` hostname resolves to port 80. Start Laravel with `php artisan serve --host=127.0.0.1 --port=80` and keep MySQL running to use `http://university-library-book-circulation-system.test`.
+In EnvKit, the `.test` hostname resolves to port 80. Start Laravel with `php artisan serve --host=127.0.0.1 --port=80` and keep the database configured in `.env` running (MySQL if `DB_CONNECTION=mysql`) to use `http://university-library-book-circulation-system.test`.
+
+## Railway deployment
+
+The production Railway project runs the application at [the public URL](https://ulbc-system-production.up.railway.app/), mapped to port `8080`, with an online MySQL service and attached `mysql-volume`. Configure Laravel's MySQL connection from the Railway MySQL service variables. The local `.env.example` defaults to SQLite.
+
+The GitHub Actions workflow in `.github/workflows/deploy.yml` validates code before deploying pushes to `main` and manual runs to Railway. It requires the `RAILWAY_TOKEN` secret and `RAILWAY_SERVICE` variable in the GitHub `production` environment. The Laravel health endpoint is `/up`; configure it as the Railway healthcheck path. Set `APP_ENV=production`, `APP_DEBUG=false`, `APP_KEY`, and `APP_URL=https://ulbc-system-production.up.railway.app` in Railway, and ensure the app listens on its configured port.

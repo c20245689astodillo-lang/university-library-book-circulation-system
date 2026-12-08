@@ -31,7 +31,7 @@ export default function AuthSplitLayout({ children, title, description }: AuthLa
             <div className="w-full lg:p-8">
                 <div className="mx-auto flex w-full flex-col justify-center space-y-6 sm:w-[350px]">
                     <Link href={route('home')} className="relative z-20 flex items-center justify-center lg:hidden">
-                        <AppLogoIcon className="size-10 object-contain dark:invert sm:size-12" />
+                        <AppLogoIcon className="size-10 object-contain sm:size-12 dark:invert" />
                     </Link>
                     <div className="flex flex-col items-start gap-2 text-left sm:items-center sm:text-center">
                         <h1 className="text-xl font-medium">{title}</h1>

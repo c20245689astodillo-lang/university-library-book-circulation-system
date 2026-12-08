@@ -359,5 +359,4 @@ class UpdateBookRequest extends FormRequest
     {
         return preg_match('~\p{N}{4,}~u', $value) === 1;
     }
-
 }

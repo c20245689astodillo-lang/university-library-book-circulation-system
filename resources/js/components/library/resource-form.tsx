@@ -68,8 +68,9 @@ function addDays(date: string, days: number): string | undefined {
 }
 
 function sentenceCase(value: string): string {
-    return value.replace(/^([^\p{L}]*)(\p{L})([\s\S]*)$/u, (_match, prefix: string, firstLetter: string, rest: string) =>
-        `${prefix}${firstLetter.toUpperCase()}${rest.toLowerCase()}`,
+    return value.replace(
+        /^([^\p{L}]*)(\p{L})([\s\S]*)$/u,
+        (_match, prefix: string, firstLetter: string, rest: string) => `${prefix}${firstLetter.toUpperCase()}${rest.toLowerCase()}`,
     );
 }
 
@@ -269,7 +270,8 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                                         const isCustomText =
                                                             currentText !== '' &&
                                                             !field.suggestions?.some(
-                                                                (suggestion) => suggestion.value.trim().toLocaleLowerCase() === currentText.toLocaleLowerCase(),
+                                                                (suggestion) =>
+                                                                    suggestion.value.trim().toLocaleLowerCase() === currentText.toLocaleLowerCase(),
                                                             );
 
                                                         // Base UI clears an unmatched query when the popup closes. Keep free-typed values in the field.

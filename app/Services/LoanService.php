@@ -7,36 +7,53 @@ use App\Models\Fine;
 use App\Models\Loan;
 use App\Models\Student;
 use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class LoanService
 {
     private const UNPAID_FINE_LIMIT_CENTS = 50000;
-    private const MAX_ACTIVE_LOANS_PER_STUDENT = 2;
+
+    private const MAX_ACTIVE_ITEMS_PER_STUDENT = 2;
+
     public const DEFAULT_FINE_PER_DAY = 20;
+
     public const RESERVATION_PICKUP_DAYS = 3;
 
     public function dashboardSummary(): array
     {
+        $this->refreshOverdueFines();
+
         $today = Carbon::today();
-        $openLoans = $this->activeLoansQuery();
-        $issuedLoans = (clone $openLoans)
-            ->whereNull('reserved_at')
-            ->whereDate('issue_date', '<=', $today);
+        $issuedLoans = $this->checkedOutLoansQuery();
+        $activeFines = Fine::query()
+            ->whereNull('archived_at')
+            ->whereHas('loan', function ($query) use ($today): void {
+                $query->whereNull('archived_at')
+                    ->where(function ($query) use ($today): void {
+                        $query->whereNotNull('return_date')
+                            ->orWhere(function ($query) use ($today): void {
+                                $query->whereNull('return_date')
+                                    ->whereNull('reserved_at')
+                                    ->where('issue_date', '<=', $today->toDateString())
+                                    ->where('due_date', '<', $today->toDateString());
+                            });
+                    });
+            });
 
         return [
             'today' => $today->toDateString(),
             'stats' => [
                 'books' => Book::query()->whereNull('archived_at')->count(),
-                'activeLoans' => (clone $issuedLoans)->whereNull('archived_at')->count(),
-                'overdueLoans' => (clone $issuedLoans)->whereNull('archived_at')->whereDate('due_date', '<', $today)->count(),
+                'activeLoans' => (clone $issuedLoans)->count(),
+                'overdueLoans' => (clone $issuedLoans)->where('due_date', '<', $today->toDateString())->count(),
                 'dueSoon' => (clone $issuedLoans)
-                    ->whereNull('archived_at')
-                    ->whereBetween('due_date', [$today, $today->copy()->addDays(3)])
+                    ->whereBetween('due_date', [$today->toDateString(), $today->copy()->addDays(3)->toDateString()])
                     ->count(),
+                'unpaidFineCount' => (clone $activeFines)->where('payment_status', 'unpaid')->count(),
+                'unpaidFineTotal' => (float) (clone $activeFines)->where('payment_status', 'unpaid')->sum('calculated_fine'),
             ],
             'recentLoans' => Loan::query()
                 ->with([
@@ -48,11 +65,23 @@ class LoanService
                 ->whereNull('archived_at')
                 ->limit(6)
                 ->get(['id', 'student_id', 'book_id', 'issue_date', 'due_date', 'return_date']),
+            'recentFines' => (clone $activeFines)
+                ->with([
+                    'loan:id,student_id,book_id,return_date',
+                    'loan.student:id,student_number,student_name',
+                    'loan.book:id,book_title',
+                ])
+                ->select(['id', 'loan_id', 'calculated_fine', 'payment_status'])
+                ->orderByRaw("CASE WHEN payment_status = 'unpaid' THEN 0 ELSE 1 END")
+                ->latest('id')
+                ->limit(8)
+                ->get(),
         ];
     }
 
     public function index(?string $search = null): LengthAwarePaginator
     {
+        $this->refreshOverdueFines();
         $search = $this->normalizeSearch($search);
 
         return Loan::query()
@@ -89,7 +118,7 @@ class LoanService
     {
         $openLoans = $this->activeLoansQuery();
         $activeBookCount = Book::query()->whereNull('archived_at')->count();
-        $activeLoanCounts = $this->checkedOutLoansQuery()
+        $activeItemCounts = $this->activeLoansQuery()
             ->selectRaw('student_id, COUNT(*) as aggregate')
             ->groupBy('student_id')
             ->pluck('aggregate', 'student_id');
@@ -118,8 +147,8 @@ class LoanService
                     'id' => $student->id,
                     'student_number' => $student->student_number,
                     'student_name' => $student->student_name,
-                    'active_loan_count' => (int) $activeLoanCounts->get($student->id, 0),
-                    'disabled' => (int) $activeLoanCounts->get($student->id, 0) >= self::MAX_ACTIVE_LOANS_PER_STUDENT
+                    'active_item_count' => (int) $activeItemCounts->get($student->id, 0),
+                    'disabled' => (int) $activeItemCounts->get($student->id, 0) >= self::MAX_ACTIVE_ITEMS_PER_STUDENT
                         && $student->id !== $loan?->student_id,
                 ])
                 ->sort(function (array $left, array $right): int {
@@ -156,6 +185,7 @@ class LoanService
 
     public function editFormData(Loan $loan): array
     {
+        $this->refreshOverdueFines();
         $loan->load([
             'fine' => fn ($query) => $query->whereNull('archived_at')
                 ->select(['id', 'loan_id', 'calculated_fine', 'payment_status']),
@@ -181,6 +211,7 @@ class LoanService
         $data['reserved_at'] = Carbon::parse($data['issue_date'])->startOfDay()->greaterThan(Carbon::today())
             ? Carbon::today()->toDateString()
             : null;
+        $this->refreshOverdueFines((int) $data['student_id']);
 
         return DB::transaction(function () use ($data): Loan {
             $studentId = (int) $data['student_id'];
@@ -202,6 +233,7 @@ class LoanService
 
     public function show(Loan $loan): Loan
     {
+        $this->refreshOverdueFines();
         $loan->load([
             'student:id,student_number,student_name',
             'book:id,publisher_id,book_isbn,book_title',
@@ -219,6 +251,7 @@ class LoanService
         $data['fine_per_day'] = self::DEFAULT_FINE_PER_DAY;
         $paymentStatus = $data['payment_status'] ?? null;
         unset($data['payment_status']);
+        $this->refreshOverdueFines((int) ($data['student_id'] ?? $loan->student_id));
 
         return DB::transaction(function () use ($loan, $data, $paymentStatus): bool {
             $loan = Loan::query()->lockForUpdate()->findOrFail($loan->getKey());
@@ -255,7 +288,7 @@ class LoanService
             $loan->update($data);
             $this->synchronizeCalculatedFine($loan);
 
-            if ($paymentStatus !== null && $loan->return_date !== null) {
+            if ($paymentStatus !== null && ($loan->return_date !== null || $this->isOverdueWhileOut($loan))) {
                 $fine = $loan->fine()->whereNull('archived_at')->lockForUpdate()->first();
 
                 if ($fine) {
@@ -267,8 +300,31 @@ class LoanService
         });
     }
 
+    public function updateFinePaymentStatus(Fine $fine, string $paymentStatus): void
+    {
+        DB::transaction(function () use ($fine, $paymentStatus): void {
+            $loan = Loan::query()->lockForUpdate()->findOrFail($fine->loan_id);
+            $loan->student()->lockForUpdate()->firstOrFail();
+            if ($loan->archived_at !== null || ($loan->return_date === null && ! $this->isOverdueWhileOut($loan))) {
+                throw ValidationException::withMessages([
+                    'payment_status' => 'A fine can only be updated after its book is returned or while an overdue book is still out.',
+                ]);
+            }
+
+            $this->synchronizeCalculatedFine($loan);
+            $lockedFine = $loan->fine()
+                ->whereNull('archived_at')
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $lockedFine->update(['payment_status' => $paymentStatus]);
+        });
+    }
+
     public function markPickedUp(Loan $loan): void
     {
+        $this->refreshOverdueFines((int) $loan->student_id);
+
         DB::transaction(function () use ($loan): void {
             $lockedLoan = Loan::query()->lockForUpdate()->findOrFail($loan->getKey());
             if ($lockedLoan->return_date !== null || ! $this->isReservation($lockedLoan)) {
@@ -349,9 +405,34 @@ class LoanService
         return Loan::query()->active();
     }
 
+    private function refreshOverdueFines(?int $studentId = null): void
+    {
+        $today = Carbon::today()->toDateString();
+
+        DB::transaction(function () use ($today, $studentId): void {
+            $overdueLoans = $this->checkedOutLoansQuery()
+                ->when($studentId !== null, fn ($query) => $query->where('student_id', $studentId))
+                ->where('due_date', '<', $today)
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($overdueLoans as $loan) {
+                $this->synchronizeCalculatedFine($loan);
+            }
+        });
+    }
+
     private function checkedOutLoansQuery(): Builder
     {
         return Loan::query()->checkedOut();
+    }
+
+    private function isOverdueWhileOut(Loan $loan): bool
+    {
+        return $loan->return_date === null
+            && $loan->reserved_at === null
+            && $loan->issue_date->lessThanOrEqualTo(Carbon::today())
+            && $loan->due_date->lessThan(Carbon::today());
     }
 
     private function presentReservationState(Loan $loan): Loan
@@ -426,14 +507,14 @@ class LoanService
         }
 
         if ($willBeActive) {
-            $activeLoanCount = $this->checkedOutLoansQuery()
+            $activeItemCount = $this->activeLoansQuery()
                 ->where('student_id', $studentId)
                 ->when($except, fn ($query) => $query->where('id', '!=', $except->id))
                 ->count();
 
-            if ($activeLoanCount >= self::MAX_ACTIVE_LOANS_PER_STUDENT) {
+            if ($activeItemCount >= self::MAX_ACTIVE_ITEMS_PER_STUDENT) {
                 throw ValidationException::withMessages([
-                    'student_id' => 'A student can have no more than 2 active loans at a time.',
+                    'student_id' => 'A student can have no more than 2 active items (checked out or reserved) at a time.',
                 ]);
             }
         }
@@ -483,7 +564,7 @@ class LoanService
     {
         $fine = $loan->fine()->lockForUpdate()->first();
 
-        if ($loan->return_date === null) {
+        if ($loan->return_date === null && ($loan->reserved_at !== null || $this->isReservation($loan))) {
             if ($fine && $fine->archived_at === null) {
                 $fine->forceFill(['archived_at' => now()])->save();
             }
@@ -492,8 +573,10 @@ class LoanService
         }
 
         $dueDate = Carbon::parse($loan->due_date)->startOfDay();
-        $returnDate = Carbon::parse($loan->return_date)->startOfDay();
-        $overdueDays = max(0, (int) $dueDate->diffInDays($returnDate, false));
+        $assessmentDate = $loan->return_date !== null
+            ? Carbon::parse($loan->return_date)->startOfDay()
+            : Carbon::today();
+        $overdueDays = max(0, (int) $dueDate->diffInDays($assessmentDate, false));
         $amount = round($overdueDays * (float) $loan->fine_per_day, 2);
 
         if ($amount <= 0) {

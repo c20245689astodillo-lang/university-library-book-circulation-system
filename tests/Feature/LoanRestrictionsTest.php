@@ -36,6 +36,31 @@ class LoanRestrictionsTest extends TestCase
         $this->assertDatabaseCount('loans', 2);
     }
 
+    public function test_a_reservation_counts_toward_the_students_two_active_item_limit(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $student = $this->createStudent(10);
+        $publisher = $this->createPublisher();
+        $checkedOutBook = $this->createBook($publisher, 1);
+        $reservedBook = $this->createBook($publisher, 2);
+        $thirdBook = $this->createBook($publisher, 3);
+        $reservationDate = today()->addDay();
+
+        Loan::create($this->loanData($student, $checkedOutBook));
+        Loan::create($this->loanData(
+            $student,
+            $reservedBook,
+            $reservationDate->toDateString(),
+            $reservationDate->copy()->addDays(10)->toDateString(),
+        ) + ['reserved_at' => today()->toDateString()]);
+
+        $this->from(route('loans.create'))
+            ->post(route('loans.store'), $this->loanData($student, $thirdBook))
+            ->assertSessionHasErrors('student_id');
+
+        $this->assertDatabaseCount('loans', 2);
+    }
+
     public function test_an_authenticated_teacher_cannot_loan_a_book_that_is_already_reserved(): void
     {
         $this->actingAs(User::factory()->create());

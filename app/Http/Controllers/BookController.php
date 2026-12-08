@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Book;
 use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
+use App\Models\Book;
 use App\Services\BookService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -13,9 +13,7 @@ use Inertia\Response;
 
 class BookController extends Controller
 {
-    public function __construct(private BookService $service)
-    {
-    }
+    public function __construct(private BookService $service) {}
 
     public function index(Request $request): Response
     {
@@ -91,5 +89,4 @@ class BookController extends Controller
 
         return redirect()->route('books.index')->with('success', 'Book updated.');
     }
-
 }

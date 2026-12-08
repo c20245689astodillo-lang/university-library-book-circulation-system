@@ -14,7 +14,7 @@ class Loan extends Model
 {
     use SoftDeletes;
 
-     protected $fillable = [
+    protected $fillable = [
         'student_id',
         'book_id',
         'issue_date',
@@ -25,12 +25,12 @@ class Loan extends Model
     ];
 
     protected $casts = [
-        'issue_date'   => 'date:Y-m-d',
-        'reserved_at'  => 'date:Y-m-d',
-        'due_date'     => 'date:Y-m-d',
-        'return_date'  => 'date:Y-m-d',
+        'issue_date' => 'date:Y-m-d',
+        'reserved_at' => 'date:Y-m-d',
+        'due_date' => 'date:Y-m-d',
+        'return_date' => 'date:Y-m-d',
         'fine_per_day' => 'decimal:2',
-        'archived_at'  => 'datetime',
+        'archived_at' => 'datetime',
     ];
 
     public function student(): BelongsTo
@@ -63,16 +63,16 @@ class Loan extends Model
                 // The date-only `issue_date` and `reserved_at` determine checkout state.
                 $query->where(function (Builder $query) use ($today): void {
                     $query->whereNull('reserved_at')
-                        ->whereDate('issue_date', '<=', $today);
+                        ->where('issue_date', '<=', $today);
                 })->orWhere(function (Builder $query) use ($today, $reservationCutoff): void {
                     $query->where(function (Builder $query) use ($today): void {
                         $query->whereNotNull('reserved_at')
                             ->orWhere(function (Builder $query) use ($today): void {
                                 $query->whereNull('reserved_at')
-                                    ->whereDate('issue_date', '>', $today)
+                                    ->where('issue_date', '>', $today)
                                     ->whereRaw('DATE(created_at) < DATE(issue_date)');
                             });
-                    })->whereDate('issue_date', '>=', $reservationCutoff);
+                    })->where('issue_date', '>=', $reservationCutoff);
                 });
             });
     }
@@ -83,6 +83,6 @@ class Loan extends Model
             ->whereNull('archived_at')
             ->whereNull('return_date')
             ->whereNull('reserved_at')
-            ->whereDate('issue_date', '<=', Carbon::today()->toDateString());
+            ->where('issue_date', '<=', Carbon::today()->toDateString());
     }
 }

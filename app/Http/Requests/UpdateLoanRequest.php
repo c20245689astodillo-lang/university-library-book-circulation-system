@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-
 use App\Models\Loan;
 use App\Models\User;
 use Carbon\CarbonImmutable;
@@ -96,8 +95,7 @@ class UpdateLoanRequest extends FormRequest
         string $message,
         ?string $allowedExistingValue = null,
         ?string $allowedExistingAnchor = null,
-    ): Closure
-    {
+    ): Closure {
         return function (string $attribute, mixed $value, Closure $fail) use (
             $anchorDate,
             $days,

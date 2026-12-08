@@ -13,9 +13,7 @@ use Inertia\Response;
 
 class LoanController extends Controller
 {
-    public function __construct(private LoanService $service)
-    {
-    }
+    public function __construct(private LoanService $service) {}
 
     public function index(Request $request): Response
     {
@@ -76,5 +74,4 @@ class LoanController extends Controller
 
         return redirect()->route('loans.index')->with('success', 'Loan updated.');
     }
-
 }

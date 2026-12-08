@@ -21,4 +21,11 @@ class DashboardTest extends TestCase
 
         $this->get('/dashboard')->assertOk();
     }
+
+    public function test_authenticated_non_librarians_cannot_visit_the_dashboard()
+    {
+        $this->actingAs(User::factory()->create(['is_librarian' => false]));
+
+        $this->get('/dashboard')->assertForbidden();
+    }
 }

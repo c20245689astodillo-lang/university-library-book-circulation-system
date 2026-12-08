@@ -1,10 +1,11 @@
+import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import AppLayout from '@/layouts/app-layout';
-import { type BreadcrumbItem } from '@/types';
-import { Head, Link } from '@inertiajs/react';
+import { type BreadcrumbItem, type SharedData } from '@/types';
+import { Head, Link, usePage } from '@inertiajs/react';
 import type { LucideIcon } from 'lucide-react';
 import { ArrowRight, BookOpen, CalendarDays, CircleAlert, Clock3, Plus } from 'lucide-react';
 
@@ -15,6 +16,8 @@ type DashboardStats = {
     activeLoans: number;
     overdueLoans: number;
     dueSoon: number;
+    unpaidFineCount: number;
+    unpaidFineTotal: number;
 };
 
 type RecentLoan = {
@@ -26,6 +29,17 @@ type RecentLoan = {
     book: { book_title: string };
 };
 
+type RecentFine = {
+    id: number;
+    calculated_fine: string | number;
+    payment_status: 'paid' | 'unpaid';
+    loan: {
+        return_date: string | null;
+        student: { student_number: string; student_name: string };
+        book: { book_title: string };
+    };
+};
+
 type LoanStatus = {
     label: string;
     variant: 'default' | 'secondary' | 'destructive' | 'outline';
@@ -33,6 +47,7 @@ type LoanStatus = {
 
 const formatDate = (value: string) =>
     new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${value.slice(0, 10)}T12:00:00`));
+const formatPHP = (value: number | string) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(value));
 
 function loanStatus(loan: RecentLoan, today: string): LoanStatus {
     if (loan.return_date) return { label: 'Returned', variant: 'outline' };
@@ -74,7 +89,18 @@ function MetricCard({ title, value, note, href, icon: Icon }: { title: string; v
     );
 }
 
-export default function Dashboard({ today, stats, recentLoans }: { today: string; stats: DashboardStats; recentLoans: RecentLoan[] }) {
+export default function Dashboard({
+    today,
+    stats,
+    recentLoans,
+    recentFines,
+}: {
+    today: string;
+    stats: DashboardStats;
+    recentLoans: RecentLoan[];
+    recentFines: RecentFine[];
+}) {
+    const { flash } = usePage<SharedData>().props;
     const displayDate = new Intl.DateTimeFormat('en-PH', {
         weekday: 'long',
         month: 'long',
@@ -109,6 +135,12 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                             </Button>
                         </div>
                     </header>
+
+                    {flash?.success && (
+                        <Alert className="border-green-600/30 bg-green-50 text-green-800 dark:border-green-500/30 dark:bg-green-950/30 dark:text-green-300">
+                            <AlertDescription>{flash.success}</AlertDescription>
+                        </Alert>
+                    )}
 
                     <Card className="relative isolate overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-emerald-950 text-white">
                         <img
@@ -279,10 +311,135 @@ export default function Dashboard({ today, stats, recentLoans }: { today: string
                                             <span className="font-medium tabular-nums">{stats.dueSoon}</span>
                                         </Link>
                                     </Button>
+                                    <Button asChild className="h-auto justify-between px-3 py-3 font-normal">
+                                        <a href="#fine-payments">
+                                            <span className="flex items-center gap-2">
+                                                <CircleAlert className="size-4" aria-hidden="true" /> Unpaid fines
+                                            </span>
+                                            <span className="font-medium tabular-nums">{stats.unpaidFineCount}</span>
+                                        </a>
+                                    </Button>
                                 </CardContent>
                             </Card>
                         </aside>
                     </div>
+
+                    <section id="fine-payments" aria-labelledby="fine-payments-title">
+                        <Card>
+                            <CardHeader className="flex-col items-start justify-between gap-2 border-b sm:flex-row sm:items-center sm:space-y-0">
+                                <div className="space-y-1.5">
+                                    <CardTitle id="fine-payments-title" className="text-base">
+                                        Fine payments
+                                    </CardTitle>
+                                    <CardDescription>
+                                        Overdue books accrue daily until returned. Mark the current balance paid or unpaid. Unpaid total:{' '}
+                                        {formatPHP(stats.unpaidFineTotal)}.
+                                    </CardDescription>
+                                </div>
+                                <Button size="sm" variant="outline" asChild>
+                                    <Link href="/loans">
+                                        View loans <ArrowRight aria-hidden="true" />
+                                    </Link>
+                                </Button>
+                            </CardHeader>
+                            {recentFines.length ? (
+                                <>
+                                    <CardContent className="grid gap-3 p-4 lg:hidden">
+                                        {recentFines.map((fine) => (
+                                            <article key={fine.id} className="min-w-0 rounded-lg border p-3">
+                                                <div className="flex min-w-0 items-start justify-between gap-3">
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-medium break-words">{fine.loan.student.student_name}</p>
+                                                        <p className="text-muted-foreground mt-1 text-xs break-words">
+                                                            {fine.loan.student.student_number} · {fine.loan.book.book_title}
+                                                        </p>
+                                                        <p className="text-muted-foreground mt-1 text-xs">
+                                                            {fine.loan.return_date
+                                                                ? `Returned ${formatDate(fine.loan.return_date)}`
+                                                                : 'Book still out'}
+                                                        </p>
+                                                    </div>
+                                                    <Badge variant={fine.payment_status === 'paid' ? 'outline' : 'destructive'}>
+                                                        {fine.payment_status === 'paid' ? 'Paid' : 'Unpaid'}
+                                                    </Badge>
+                                                </div>
+                                                <div className="mt-3 flex items-center justify-between gap-3">
+                                                    <span className="font-medium tabular-nums">{formatPHP(fine.calculated_fine)}</span>
+                                                    <Button size="sm" variant="outline" asChild>
+                                                        <Link
+                                                            href={`/fines/${fine.id}/payment-status`}
+                                                            method="patch"
+                                                            data={{ payment_status: fine.payment_status === 'paid' ? 'unpaid' : 'paid' }}
+                                                            as="button"
+                                                            preserveScroll
+                                                        >
+                                                            Mark {fine.payment_status === 'paid' ? 'unpaid' : 'paid'}
+                                                        </Link>
+                                                    </Button>
+                                                </div>
+                                            </article>
+                                        ))}
+                                    </CardContent>
+                                    <CardContent className="hidden p-0 lg:block">
+                                        <Table className="min-w-[48rem]">
+                                            <TableHeader>
+                                                <TableRow>
+                                                    <TableHead>Student</TableHead>
+                                                    <TableHead>Book</TableHead>
+                                                    <TableHead>Loan status</TableHead>
+                                                    <TableHead>Amount</TableHead>
+                                                    <TableHead>Status</TableHead>
+                                                    <TableHead className="text-right">Action</TableHead>
+                                                </TableRow>
+                                            </TableHeader>
+                                            <TableBody>
+                                                {recentFines.map((fine) => (
+                                                    <TableRow key={fine.id}>
+                                                        <TableCell>
+                                                            <div className="font-medium">{fine.loan.student.student_name}</div>
+                                                            <div className="text-muted-foreground text-xs">{fine.loan.student.student_number}</div>
+                                                        </TableCell>
+                                                        <TableCell>{fine.loan.book.book_title}</TableCell>
+                                                        <TableCell>
+                                                            <Badge variant={fine.loan.return_date ? 'outline' : 'secondary'}>
+                                                                {fine.loan.return_date ? 'Returned' : 'Still out'}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell className="font-medium tabular-nums">{formatPHP(fine.calculated_fine)}</TableCell>
+                                                        <TableCell>
+                                                            <Badge variant={fine.payment_status === 'paid' ? 'outline' : 'destructive'}>
+                                                                {fine.payment_status === 'paid' ? 'Paid' : 'Unpaid'}
+                                                            </Badge>
+                                                        </TableCell>
+                                                        <TableCell className="text-right">
+                                                            <Button size="sm" variant="outline" asChild>
+                                                                <Link
+                                                                    href={`/fines/${fine.id}/payment-status`}
+                                                                    method="patch"
+                                                                    data={{ payment_status: fine.payment_status === 'paid' ? 'unpaid' : 'paid' }}
+                                                                    as="button"
+                                                                    preserveScroll
+                                                                >
+                                                                    Mark {fine.payment_status === 'paid' ? 'unpaid' : 'paid'}
+                                                                </Link>
+                                                            </Button>
+                                                        </TableCell>
+                                                    </TableRow>
+                                                ))}
+                                            </TableBody>
+                                        </Table>
+                                    </CardContent>
+                                </>
+                            ) : (
+                                <CardContent className="py-10 text-center">
+                                    <p className="text-sm font-medium">No fines recorded</p>
+                                    <p className="text-muted-foreground mt-1 text-sm">
+                                        Overdue books appear here with their current fine, even before they are returned.
+                                    </p>
+                                </CardContent>
+                            )}
+                        </Card>
+                    </section>
                 </div>
             </main>
         </AppLayout>

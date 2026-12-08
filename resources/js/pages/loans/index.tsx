@@ -35,7 +35,9 @@ export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>;
                         {loan.reservation_status}
                     </Badge>
                     {loan.reservation_date && loan.pickup_deadline && (
-                        <span className="text-muted-foreground text-xs">Pick up from {loan.reservation_date} until {loan.pickup_deadline}</span>
+                        <span className="text-muted-foreground text-xs">
+                            Pick up from {loan.reservation_date} until {loan.pickup_deadline}
+                        </span>
                     )}
                 </div>
             ),

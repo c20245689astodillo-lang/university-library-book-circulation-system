@@ -1,6 +1,6 @@
 import ResourceForm, { type FormField, type FormValue } from '@/components/library/resource-form';
 
-type StudentOption = { id: number; student_number: string; student_name: string; active_loan_count: number; disabled?: boolean };
+type StudentOption = { id: number; student_number: string; student_name: string; active_item_count: number; disabled?: boolean };
 type BookOption = { id: number; book_isbn: string; book_title: string; disabled?: boolean; unavailable_reason?: string | null };
 type Loan = {
     id: number;
@@ -44,7 +44,7 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
             required: true,
             options: students.map((student) => ({
                 value: student.id,
-                label: `${student.student_name} (${student.student_number})${student.disabled ? ` — limit reached (2 active loans)` : ''}`,
+                label: `${student.student_name} (${student.student_number})${student.disabled ? ` — limit reached (2 active items, including reservations)` : ''}`,
                 disabled: student.disabled,
             })),
         },

@@ -1,6 +1,6 @@
+import { Button } from '@/components/ui/button';
 import { Appearance, useAppearance } from '@/hooks/use-appearance';
 import { cn } from '@/lib/utils';
-import { Button } from '@/components/ui/button';
 import { LucideIcon, Monitor, Moon, Sun } from 'lucide-react';
 import { HTMLAttributes } from 'react';
 

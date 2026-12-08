@@ -14,9 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 class BookService
 {
-    public function __construct(private LoanService $loans)
-    {
-    }
+    public function __construct(private LoanService $loans) {}
 
     public function index(?string $search = null): LengthAwarePaginator
     {
@@ -92,8 +90,10 @@ class BookService
     public function archiveRecord(string $type, int $id): void
     {
         switch ($type) {
-            case 'books': $this->archive(Book::query()->findOrFail($id)); break;
-            case 'loans': $this->loans->archive(Loan::query()->findOrFail($id)); break;
+            case 'books': $this->archive(Book::query()->findOrFail($id));
+                break;
+            case 'loans': $this->loans->archive(Loan::query()->findOrFail($id));
+                break;
             default: abort(404);
         }
     }
@@ -101,8 +101,10 @@ class BookService
     public function restoreRecord(string $type, int $id): void
     {
         switch ($type) {
-            case 'books': $this->restore(Book::query()->findOrFail($id)); break;
-            case 'loans': $this->loans->restore(Loan::query()->findOrFail($id)); break;
+            case 'books': $this->restore(Book::query()->findOrFail($id));
+                break;
+            case 'loans': $this->loans->restore(Loan::query()->findOrFail($id));
+                break;
             default: abort(404);
         }
     }
@@ -393,5 +395,4 @@ class BookService
             ]);
         }
     }
-
 }

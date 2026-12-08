@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BookController;
+use App\Http\Controllers\FineController;
 use App\Http\Controllers\LoanController;
 use App\Services\LoanService;
 use Illuminate\Support\Facades\Route;
@@ -21,6 +22,7 @@ Route::middleware(['auth', 'can:access-library'])->group(function () {
     Route::resource('books', BookController::class)->except(['destroy']);
     Route::resource('loans', LoanController::class)->except(['destroy']);
     Route::post('loans/{loan}/pickup', [LoanController::class, 'pickup'])->name('loans.pickup');
+    Route::patch('fines/{fine}/payment-status', [FineController::class, 'updatePaymentStatus'])->name('fines.payment-status');
 });
 
 require __DIR__.'/settings.php';
