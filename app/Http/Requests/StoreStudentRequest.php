@@ -59,9 +59,9 @@ class StoreStudentRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'student_number' => ['required', 'string', 'regex:/^\d{4}-\d{3}$/', Rule::unique('students', 'student_number')],
+            'student_number' => ['required', 'string'],
             'student_name' => ['required', 'string', 'max:255', new StudentNameRule],
-            'student_email' => ['required', 'string', 'email', 'max:255', Rule::unique('students', 'student_email')],
+            'student_email' => ['required', 'string', 'email', 'max:255', 'ends_with:@gmail.com', Rule::unique('students', 'student_email')],
         ];
     }
 
@@ -69,12 +69,11 @@ class StoreStudentRequest extends FormRequest
     {
         return [
             'student_number.required' => 'Enter the student number.',
-            'student_number.regex' => 'Use the format YYYY-NNN, such as 2024-001.',
-            'student_number.unique' => 'That student number is already registered.',
             'student_name.required' => 'Enter the student name.',
             'student_name.max' => 'The student name may not be longer than 255 characters.',
             'student_email.required' => 'Enter the student email address.',
             'student_email.email' => 'Enter a valid student email address.',
+            'student_email.ends_with' => 'Enter a Gmail address ending in @gmail.com.',
             'student_email.unique' => 'That student email is already registered.',
         ];
     }

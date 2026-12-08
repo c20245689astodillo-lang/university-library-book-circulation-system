@@ -35,9 +35,24 @@ class StudentController extends Controller
         ]);
     }
 
+    public function archives(Request $request): Response
+    {
+        $validated = $request->validate([
+            'search' => ['nullable', 'string', 'max:255'],
+            'per_page' => ['nullable', 'integer', 'min:1'],
+        ]);
+        $search = $this->service->normalizeSearch($validated['search'] ?? null);
+
+        return Inertia::render('students/index', [
+            'students' => $this->service->archived($search, (int) ($validated['per_page'] ?? 10)),
+            'filters' => ['search' => $search ?? ''],
+            'isArchived' => true,
+        ]);
+    }
+
     public function create(): Response
     {
-        return Inertia::render('students/form');
+        return Inertia::render('students/form', $this->service->createFormData());
     }
 
     public function store(StoreStudentRequest $request): RedirectResponse
@@ -59,5 +74,21 @@ class StudentController extends Controller
         $this->service->update($student, $request->validated());
 
         return redirect()->route('students.index')->with('success', 'Student updated.');
+    }
+
+    public function archive(Student $student): RedirectResponse
+    {
+        $this->authorize('archive', $student);
+        $this->service->archive($student);
+
+        return redirect()->route('students.index')->with('success', 'Student archived.');
+    }
+
+    public function restore(Student $student): RedirectResponse
+    {
+        $this->authorize('restore', $student);
+        $this->service->restore($student);
+
+        return redirect()->route('students.archives')->with('success', 'Student restored.');
     }
 }

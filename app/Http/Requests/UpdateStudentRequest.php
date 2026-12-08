@@ -61,24 +61,27 @@ class UpdateStudentRequest extends FormRequest
     {
         $student = $this->route('student');
         $studentId = $student instanceof Student ? $student->getKey() : null;
+        $emailRules = ['required', 'string', 'email', 'max:255', Rule::unique('students', 'student_email')->ignore($studentId)];
+        $submittedEmail = mb_strtolower(trim((string) $this->input('student_email')), 'UTF-8');
+
+        if (! ($student instanceof Student) || $submittedEmail !== mb_strtolower($student->student_email, 'UTF-8')) {
+            $emailRules[] = 'ends_with:@gmail.com';
+        }
 
         return [
-            'student_number' => ['required', 'string', 'regex:/^\d{4}-\d{3}$/', Rule::unique('students', 'student_number')->ignore($studentId)],
             'student_name' => ['required', 'string', 'max:255', new StudentNameRule],
-            'student_email' => ['required', 'string', 'email', 'max:255', Rule::unique('students', 'student_email')->ignore($studentId)],
+            'student_email' => $emailRules,
         ];
     }
 
     public function messages(): array
     {
         return [
-            'student_number.required' => 'Enter the student number.',
-            'student_number.regex' => 'Use the format YYYY-NNN, such as 2024-001.',
-            'student_number.unique' => 'That student number is already registered.',
             'student_name.required' => 'Enter the student name.',
             'student_name.max' => 'The student name may not be longer than 255 characters.',
             'student_email.required' => 'Enter the student email address.',
             'student_email.email' => 'Enter a valid student email address.',
+            'student_email.ends_with' => 'Enter a Gmail address ending in @gmail.com.',
             'student_email.unique' => 'That student email is already registered.',
         ];
     }

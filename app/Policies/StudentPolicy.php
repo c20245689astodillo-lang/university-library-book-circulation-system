@@ -28,6 +28,16 @@ class StudentPolicy
         return (bool) $user->is_librarian && $student->archived_at === null && $student->user_id === null;
     }
 
+    public function archive(User $user, Student $student): bool
+    {
+        return (bool) $user->is_librarian && $student->archived_at === null && $student->user_id === null;
+    }
+
+    public function restore(User $user, Student $student): bool
+    {
+        return (bool) $user->is_librarian && $student->archived_at !== null && $student->user_id === null;
+    }
+
     public function delete(User $user, Student $student): bool
     {
         return (bool) $user->is_librarian;

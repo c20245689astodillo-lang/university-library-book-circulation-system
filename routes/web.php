@@ -33,7 +33,10 @@ Route::middleware(['auth', 'can:access-library'])->group(function () {
     Route::post('archives/{type}/{id}/archive', [BookController::class, 'archiveRecord'])->name('archives.archive');
     Route::post('archives/{type}/{id}/restore', [BookController::class, 'restoreRecord'])->name('archives.restore');
     Route::resource('books', BookController::class)->except(['destroy']);
+    Route::get('students/archives', [StudentController::class, 'archives'])->name('students.archives');
     Route::resource('students', StudentController::class)->only(['index', 'create', 'store', 'edit', 'update']);
+    Route::post('students/{student}/archive', [StudentController::class, 'archive'])->name('students.archive');
+    Route::post('students/{student}/restore', [StudentController::class, 'restore'])->name('students.restore');
     Route::resource('loans', LoanController::class)->except(['destroy']);
     Route::post('loans/{loan}/pickup', [LoanController::class, 'pickup'])->name('loans.pickup');
     Route::patch('fines/{fine}/payment-status', [FineController::class, 'updatePaymentStatus'])->name('fines.payment-status');

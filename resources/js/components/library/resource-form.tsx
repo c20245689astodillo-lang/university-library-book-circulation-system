@@ -45,6 +45,7 @@ export type FormField = {
     pattern?: string;
     title?: string;
     description?: string;
+    placeholder?: string;
     autoComplete?: string;
     maxLength?: number;
     min?: string | number;
@@ -360,6 +361,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                                 title={field.title}
                                                 autoComplete={field.autoComplete}
                                                 maxLength={field.maxLength}
+                                                placeholder={field.placeholder}
                                                 min={minimum}
                                                 max={maximum}
                                                 step={
