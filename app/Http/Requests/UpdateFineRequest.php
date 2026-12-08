@@ -8,7 +8,7 @@ use App\Models\User;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
-class UpdateFinePaymentStatusRequest extends FormRequest
+class UpdateFineRequest extends FormRequest
 {
     public function authorize(): bool
     {
