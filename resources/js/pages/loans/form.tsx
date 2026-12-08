@@ -1,6 +1,13 @@
 import ResourceForm, { type FormField, type FormValue } from '@/components/library/resource-form';
 
-type StudentOption = { id: number; student_number: string; student_name: string; active_item_count: number; disabled?: boolean };
+type StudentOption = {
+    id: number;
+    student_number: string;
+    student_name: string;
+    active_item_count: number;
+    missed_pickup_count: number;
+    disabled?: boolean;
+};
 type BookOption = { id: number; book_isbn: string; book_title: string; disabled?: boolean; unavailable_reason?: string | null };
 type Loan = {
     id: number;
@@ -52,10 +59,17 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
             label: 'Student',
             type: 'select',
             required: true,
+            emptyMessage: 'No eligible students are available. Add a student record before recording a loan.',
             options: students.map((student) => ({
                 value: student.id,
                 label: `${student.student_name} (${student.student_number})${student.disabled ? ` — limit reached (2 active items, including reservations)` : ''}`,
                 disabled: student.disabled,
+                warning:
+                    student.missed_pickup_count >= 2
+                        ? 'This student has missed two reservation pickups. Future reservations are blocked, but same-day checkouts are allowed.'
+                        : student.missed_pickup_count === 1
+                          ? 'Warning: this student has one missed reservation pickup. Another missed pickup will block future reservations.'
+                          : undefined,
             })),
         },
         {

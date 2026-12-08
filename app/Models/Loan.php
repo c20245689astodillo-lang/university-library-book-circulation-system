@@ -25,6 +25,7 @@ class Loan extends Model
         'book_id',
         'issue_date',
         'reserved_at',
+        'missed_pickup_at',
         'due_date',
         'return_date',
         'fine_per_day',
@@ -33,6 +34,7 @@ class Loan extends Model
     protected $casts = [
         'issue_date' => 'date:Y-m-d',
         'reserved_at' => 'date:Y-m-d',
+        'missed_pickup_at' => 'datetime',
         'due_date' => 'date:Y-m-d',
         'return_date' => 'date:Y-m-d',
         'fine_per_day' => 'decimal:2',

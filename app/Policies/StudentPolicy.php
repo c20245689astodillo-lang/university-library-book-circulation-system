@@ -13,6 +13,11 @@ class StudentPolicy
     |--------------------------------------------------------------------------
     */
 
+    public function create(User $user): bool
+    {
+        return (bool) $user->is_librarian;
+    }
+
     public function view(User $user, Student $student): bool
     {
         return (bool) $user->is_librarian;
@@ -20,7 +25,7 @@ class StudentPolicy
 
     public function update(User $user, Student $student): bool
     {
-        return (bool) $user->is_librarian;
+        return (bool) $user->is_librarian && $student->archived_at === null && $student->user_id === null;
     }
 
     public function delete(User $user, Student $student): bool

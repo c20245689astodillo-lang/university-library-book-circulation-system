@@ -22,10 +22,12 @@ return new class extends Migration
             $table->foreignId('student_id')->constrained()->onDelete('cascade');
             $table->foreignId('book_id')->constrained()->onDelete('restrict');
             $table->date('issue_date');
+            $table->timestamp('missed_pickup_at')->nullable();
             $table->date('due_date');
             $table->date('return_date')->nullable();
             $table->decimal('fine_per_day', 8, 2)->default(0);
             $table->index(['student_id', 'return_date']);
+            $table->index(['student_id', 'missed_pickup_at']);
             $table->timestamp('archived_at')->nullable()->index();
             $table->timestamps();
         });

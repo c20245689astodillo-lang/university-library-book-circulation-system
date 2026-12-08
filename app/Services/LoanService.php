@@ -162,10 +162,16 @@ class LoanService
 
     public function formOptions(?Loan $loan = null): array
     {
+        $this->refreshMissedPickups();
         $openLoans = $this->activeLoansQuery();
         $activeBookCount = Book::query()->whereNull('archived_at')->count();
         $activeItemCounts = $this->activeLoansQuery()
             ->selectRaw('student_id, COUNT(*) as aggregate')
+            ->groupBy('student_id')
+            ->pluck('aggregate', 'student_id');
+        $missedPickupCounts = Loan::withTrashed()
+            ->selectRaw('student_id, COUNT(*) as aggregate')
+            ->whereNotNull('missed_pickup_at')
             ->groupBy('student_id')
             ->pluck('aggregate', 'student_id');
         $unavailableBookLoans = (clone $openLoans)
@@ -194,6 +200,7 @@ class LoanService
                     'student_number' => $student->student_number,
                     'student_name' => $student->student_name,
                     'active_item_count' => (int) $activeItemCounts->get($student->id, 0),
+                    'missed_pickup_count' => (int) $missedPickupCounts->get($student->id, 0),
                     'disabled' => (int) $activeItemCounts->get($student->id, 0) >= self::MAX_ACTIVE_ITEMS_PER_STUDENT
                         && $student->id !== $loan?->student_id,
                 ])
@@ -262,6 +269,12 @@ class LoanService
             $studentId = (int) $data['student_id'];
             $willBeActive = empty($data['return_date'] ?? null);
             $this->assertStudentCanBorrow($studentId, null, $willBeActive);
+            $this->refreshMissedPickups($studentId);
+
+            if ($this->isFutureReservationDate($data['issue_date'])) {
+                $this->assertStudentCanReserve($studentId);
+            }
+
             $bookId = (int) $data['book_id'];
 
             $this->assertBookAvailable($bookId);
@@ -318,12 +331,26 @@ class LoanService
             $studentId = (int) ($data['student_id'] ?? $loan->student_id);
             $bookId = (int) ($data['book_id'] ?? $loan->book_id);
             $returnDate = array_key_exists('return_date', $data) ? $data['return_date'] : $loan->return_date;
+            $issueDate = Carbon::parse($data['issue_date'] ?? $loan->issue_date)->startOfDay();
 
             $reopeningLoan = $loan->return_date !== null && empty($returnDate);
             $changingActiveBook = empty($returnDate) && $bookId !== (int) $loan->book_id;
+            $willBeReservation = empty($returnDate) && $issueDate->greaterThan(Carbon::today());
+            $sameReservation = $willBeReservation
+                && $this->isReservation($loan)
+                && $loan->return_date === null
+                && $studentId === (int) $loan->student_id
+                && $bookId === (int) $loan->book_id
+                && $issueDate->toDateString() === $this->reservationDate($loan)->toDateString();
+            $creatingReservation = $willBeReservation && ! $sameReservation;
 
-            if ($studentId !== (int) $loan->student_id || $reopeningLoan || $changingActiveBook) {
+            if ($studentId !== (int) $loan->student_id || $reopeningLoan || $changingActiveBook || $creatingReservation) {
                 $this->assertStudentCanBorrow($studentId, $loan, empty($returnDate));
+            }
+
+            if ($creatingReservation) {
+                $this->refreshMissedPickups($studentId);
+                $this->assertStudentCanReserve($studentId);
             }
 
             if (empty($returnDate)) {
@@ -451,7 +478,13 @@ class LoanService
                 ]);
             }
 
-            $lockedLoan->forceFill(['archived_at' => now()])->save();
+            $updates = ['archived_at' => now()];
+
+            if ($this->isExpiredReservation($lockedLoan) && $lockedLoan->missed_pickup_at === null) {
+                $updates['missed_pickup_at'] = now();
+            }
+
+            $lockedLoan->forceFill($updates)->save();
         });
     }
 
@@ -489,6 +522,62 @@ class LoanService
                 $this->synchronizeCalculatedFine($loan);
             }
         });
+    }
+
+    private function refreshMissedPickups(?int $studentId = null): void
+    {
+        $cutoff = Carbon::today()
+            ->subDays(self::RESERVATION_PICKUP_DAYS - 1)
+            ->toDateString();
+
+        $refresh = function () use ($cutoff, $studentId): void {
+            $expiredReservations = Loan::withTrashed()
+                ->whereNull('archived_at')
+                ->whereNull('return_date')
+                ->whereNull('missed_pickup_at')
+                ->where('issue_date', '<', $cutoff)
+                ->where(function (Builder $query): void {
+                    $query->whereNotNull('reserved_at')
+                        ->orWhere(function (Builder $query): void {
+                            $query->whereNull('reserved_at')
+                                ->whereRaw('DATE(created_at) < DATE(issue_date)');
+                        });
+                })
+                ->when($studentId !== null, fn ($query) => $query->where('student_id', $studentId))
+                ->lockForUpdate()
+                ->get();
+
+            foreach ($expiredReservations as $reservation) {
+                $reservation->forceFill(['missed_pickup_at' => now()])->save();
+            }
+        };
+
+        if (DB::transactionLevel() > 0) {
+            $refresh();
+
+            return;
+        }
+
+        DB::transaction($refresh);
+    }
+
+    private function isFutureReservationDate(string $issueDate): bool
+    {
+        return Carbon::parse($issueDate)->startOfDay()->greaterThan(Carbon::today());
+    }
+
+    private function assertStudentCanReserve(int $studentId): void
+    {
+        $missedPickups = Loan::withTrashed()
+            ->where('student_id', $studentId)
+            ->whereNotNull('missed_pickup_at')
+            ->count();
+
+        if ($missedPickups >= 2) {
+            throw ValidationException::withMessages([
+                'student_id' => 'This student has missed two reservation pickups and cannot make future reservations. Same-day checkouts are still allowed.',
+            ]);
+        }
     }
 
     private function checkedOutLoansQuery(): Builder

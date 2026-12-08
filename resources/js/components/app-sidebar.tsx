@@ -3,7 +3,7 @@ import { NavUser } from '@/components/nav-user';
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem } from '@/components/ui/sidebar';
 import { type NavItem } from '@/types';
 import { Link } from '@inertiajs/react';
-import { ArrowLeftRight, BookOpen, LayoutGrid } from 'lucide-react';
+import { ArrowLeftRight, BookOpen, GraduationCap, LayoutGrid } from 'lucide-react';
 import AppLogo from './app-logo';
 
 // --------------------------------------------------------------------------
@@ -15,6 +15,11 @@ const mainNavItems: NavItem[] = [
         title: 'Dashboard',
         url: '/dashboard',
         icon: LayoutGrid,
+    },
+    {
+        title: 'Students',
+        url: '/students',
+        icon: GraduationCap,
     },
     {
         title: 'Books',

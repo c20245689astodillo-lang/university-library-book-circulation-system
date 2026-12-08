@@ -27,6 +27,7 @@ export type SelectOption = {
     value: string | number;
     label: string;
     disabled?: boolean;
+    warning?: string;
 };
 
 export type TextSuggestion = {
@@ -178,6 +179,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                 const error = form.errors[field.name];
                                 const hasOptions = Boolean(field.options?.length);
                                 const selectedOption = field.options?.find((option) => String(option.value) === String(value)) ?? null;
+                                const selectedWarning = selectedOption?.warning;
                                 const SuggestionIcon = field.name === 'book_title' ? BookOpen : field.name === 'author_name' ? UserRound : null;
                                 const todayAction = field.todayAction;
                                 const todayActionDisabled =
@@ -206,9 +208,11 @@ export default function ResourceForm({ title, path, action, method, values, fiel
 
                                 const errorId = `${field.name}-error`;
                                 const descriptionId = `${field.name}-description`;
+                                const warningId = `${field.name}-warning`;
                                 const describedBy =
                                     [
                                         field.description ? descriptionId : undefined,
+                                        selectedWarning ? warningId : undefined,
                                         error || (duplicatePairExists && field.name === uniquePairConstraint?.firstField) ? errorId : undefined,
                                     ]
                                         .filter(Boolean)
@@ -411,6 +415,11 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                             />
                                         )}
                                         {field.disabled && <input type="hidden" name={field.name} value={String(value)} />}
+                                        {selectedWarning && (
+                                            <p id={warningId} role="status" className="text-amber-700 text-sm dark:text-amber-400">
+                                                {selectedWarning}
+                                            </p>
+                                        )}
                                         {field.description && (
                                             <p id={descriptionId} className="text-muted-foreground text-sm">
                                                 {field.description}

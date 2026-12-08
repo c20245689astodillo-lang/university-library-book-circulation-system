@@ -71,15 +71,15 @@ class AccountService
 
     public function updatePassword(User $user, string $password): bool
     {
-        return $user->forceFill(['password' => Hash::make($password)])->save();
+        return DB::transaction(fn (): bool => $user->forceFill(['password' => Hash::make($password)])->save());
     }
 
     public function resetPassword(User $user, string $password): bool
     {
-        return $user->forceFill([
+        return DB::transaction(fn (): bool => $user->forceFill([
             'password' => Hash::make($password),
             'remember_token' => Str::random(60),
-        ])->save();
+        ])->save());
     }
 
     /*
@@ -90,6 +90,6 @@ class AccountService
 
     public function verifyEmail(User $user): bool
     {
-        return $user->markEmailAsVerified();
+        return DB::transaction(fn (): bool => $user->markEmailAsVerified());
     }
 }

@@ -23,7 +23,6 @@ export type PaginationLink = {
 export type Paginated<T> = {
     data: T[];
     links: PaginationLink[];
-    per_page?: number;
 };
 
 export type ResourceColumn<T> = {
@@ -162,7 +161,7 @@ export default function ResourceIndex<T extends { id: number }>({
                     </div>
                 </header>
 
-                {/* Search and page-size controls */}
+                {/* Search filters */}
                 {search !== undefined && (
                     <Card className="min-w-0">
                         <CardContent className="p-3 pt-3 sm:p-4 sm:pt-4">
@@ -181,24 +180,7 @@ export default function ResourceIndex<T extends { id: number }>({
                                         className="h-9 pl-9"
                                     />
                                 </div>
-                                <div className="flex shrink-0 flex-wrap items-center gap-2">
-                                    <label className="text-muted-foreground flex items-center gap-2 text-sm">
-                                        <span>Rows</span>
-                                        <select
-                                            name="per_page"
-                                            defaultValue={rows.per_page ?? 10}
-                                            aria-label="Records per page"
-                                            className="border-input bg-background text-foreground focus-visible:ring-ring h-9 rounded-md border px-2 text-sm shadow-xs focus-visible:ring-2 focus-visible:ring-offset-2"
-                                        >
-                                            {[...new Set([10, 25, 50, 100, rows.per_page ?? 10])]
-                                                .sort((left, right) => left - right)
-                                                .map((size) => (
-                                                    <option key={size} value={size}>
-                                                        {size}
-                                                    </option>
-                                                ))}
-                                        </select>
-                                    </label>
+                                <div className="flex shrink-0 gap-2">
                                     <Button type="submit" size="sm" className="flex-1 sm:flex-none">
                                         Search
                                     </Button>

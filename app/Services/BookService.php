@@ -242,7 +242,10 @@ class BookService
 
     public function nextAvailableBookCodes(int $limit = 5): array
     {
-        $usedCodes = Book::query()->pluck('book_isbn')->all();
+        $usedCodes = Book::query()
+            ->where('book_isbn', 'like', '100-%')
+            ->pluck('book_isbn')
+            ->all();
         $usedCodes = array_fill_keys($usedCodes, true);
         $lastNumber = 100;
 

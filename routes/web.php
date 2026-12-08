@@ -3,6 +3,7 @@
 use App\Http\Controllers\BookController;
 use App\Http\Controllers\FineController;
 use App\Http\Controllers\LoanController;
+use App\Http\Controllers\StudentController;
 use App\Services\LoanService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -32,6 +33,7 @@ Route::middleware(['auth', 'can:access-library'])->group(function () {
     Route::post('archives/{type}/{id}/archive', [BookController::class, 'archiveRecord'])->name('archives.archive');
     Route::post('archives/{type}/{id}/restore', [BookController::class, 'restoreRecord'])->name('archives.restore');
     Route::resource('books', BookController::class)->except(['destroy']);
+    Route::resource('students', StudentController::class)->only(['index', 'create', 'store', 'edit', 'update']);
     Route::resource('loans', LoanController::class)->except(['destroy']);
     Route::post('loans/{loan}/pickup', [LoanController::class, 'pickup'])->name('loans.pickup');
     Route::patch('fines/{fine}/payment-status', [FineController::class, 'updatePaymentStatus'])->name('fines.payment-status');
