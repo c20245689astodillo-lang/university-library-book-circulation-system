@@ -136,7 +136,7 @@ class BookTextRules
             $clusterWord = preg_replace('~^mc(?=[a-z])~i', 'mc-', $word) ?? $word;
 
             if (preg_match_all('~[bcdfghjklmnpqrstvwxz]{3,}~i', $clusterWord, $matches) > 0) {
-                $commonClusters = ['chr', 'cks', 'ckw', 'cts', 'ght', 'ksh', 'lch', 'lds', 'lfs', 'lks', 'lls', 'lms', 'lps', 'lts', 'lth', 'mpl', 'mpt', 'mpst', 'nch', 'nds', 'ngl', 'ngs', 'ngst', 'ngth', 'ngths', 'nks', 'nps', 'ntr', 'ntl', 'nts', 'ppl', 'phr', 'rch', 'rds', 'rks', 'rld', 'rms', 'rns', 'rps', 'rst', 'rth', 'rths', 'rts', 'sch', 'schm', 'schw', 'scr', 'shr', 'sph', 'spl', 'spr', 'str', 'sts', 'tch', 'thr', 'xth'];
+                $commonClusters = ['chr', 'cks', 'ckw', 'cts', 'ght', 'ksh', 'lch', 'lds', 'lfs', 'lks', 'lls', 'lms', 'lps', 'lts', 'lth', 'mpl', 'mpt', 'mpst', 'nch', 'nds', 'ndr', 'ngl', 'ngs', 'ngst', 'ngth', 'ngths', 'nks', 'nps', 'ntr', 'ntl', 'nts', 'ppl', 'phr', 'rch', 'rds', 'rks', 'rld', 'rms', 'rns', 'rps', 'rst', 'rth', 'rths', 'rts', 'sch', 'schm', 'schw', 'scr', 'shr', 'sph', 'spl', 'spr', 'str', 'sts', 'tch', 'thr', 'xth'];
 
                 foreach ($matches[0] as $cluster) {
                     if (! in_array(strtolower($cluster), $commonClusters, true)) {
