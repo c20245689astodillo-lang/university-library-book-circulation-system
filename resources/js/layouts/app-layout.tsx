@@ -6,6 +6,10 @@ interface AppLayoutProps {
     breadcrumbs?: BreadcrumbItem[];
 }
 
+// --------------------------------------------------------------------------
+// SHARED AUTHENTICATED PAGE LAYOUT
+// --------------------------------------------------------------------------
+
 export default ({ children, breadcrumbs, ...props }: AppLayoutProps) => (
     <AppLayoutTemplate breadcrumbs={breadcrumbs} {...props}>
         {children}

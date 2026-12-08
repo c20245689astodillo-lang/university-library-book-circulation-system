@@ -15,15 +15,23 @@ class LoanController extends Controller
 {
     public function __construct(private LoanService $service) {}
 
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN LIST AND CREATION
+    |--------------------------------------------------------------------------
+    */
+
     public function index(Request $request): Response
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
+            'per_page' => ['nullable', 'integer', 'min:1'],
         ]);
         $search = $this->service->normalizeSearch($validated['search'] ?? null);
+        $perPage = (int) ($validated['per_page'] ?? 10);
 
         return Inertia::render('loans/index', [
-            'loans' => $this->service->index($search),
+            'loans' => $this->service->index($search, $perPage),
             'filters' => ['search' => $search ?? ''],
         ]);
     }
@@ -51,6 +59,12 @@ class LoanController extends Controller
 
         return redirect()->route('loans.index')->with('success', 'Reservation picked up; loan started.');
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN DETAILS AND UPDATES
+    |--------------------------------------------------------------------------
+    */
 
     public function show(Loan $loan): Response
     {

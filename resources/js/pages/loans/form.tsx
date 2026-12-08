@@ -15,12 +15,20 @@ type Loan = {
 
 type Props = { loan?: Loan; students: StudentOption[]; books: BookOption[]; today: string; defaultFinePerDay: number; bookEmptyMessage: string };
 
+// --------------------------------------------------------------------------
+// LOAN DATE HELPER
+// --------------------------------------------------------------------------
+
 function addDays(date: string, days: number): string {
     const result = new Date(`${date}T00:00:00Z`);
     result.setUTCDate(result.getUTCDate() + days);
 
     return result.toISOString().slice(0, 10);
 }
+
+// --------------------------------------------------------------------------
+// LOAN FORM DATA
+// --------------------------------------------------------------------------
 
 export default function LoanForm({ loan, students, books, today, defaultFinePerDay, bookEmptyMessage }: Props) {
     const editing = Boolean(loan);
@@ -36,6 +44,8 @@ export default function LoanForm({ loan, students, books, today, defaultFinePerD
         ...(loan ? { return_date: loan.return_date ?? '' } : {}),
         ...(loan?.fine ? { payment_status: loan.fine.payment_status } : {}),
     };
+
+    // Configure borrower, book, dates, return, and fine fields.
     const fields: FormField[] = [
         {
             name: 'student_id',

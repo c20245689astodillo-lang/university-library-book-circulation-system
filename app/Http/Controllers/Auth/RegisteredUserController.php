@@ -16,6 +16,12 @@ use Inertia\Response;
 
 class RegisteredUserController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | USER REGISTRATION
+    |--------------------------------------------------------------------------
+    */
+
     public function create(): Response|RedirectResponse
     {
         return Inertia::render('auth/register');

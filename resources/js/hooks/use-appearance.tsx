@@ -2,6 +2,10 @@ import { useEffect, useState } from 'react';
 
 export type Appearance = 'light' | 'dark' | 'system';
 
+// --------------------------------------------------------------------------
+// APPLY AND FOLLOW THE SELECTED THEME
+// --------------------------------------------------------------------------
+
 const prefersDark = () => window.matchMedia('(prefers-color-scheme: dark)').matches;
 
 const applyTheme = (appearance: Appearance) => {
@@ -17,6 +21,10 @@ const handleSystemThemeChange = () => {
     applyTheme(currentAppearance || 'system');
 };
 
+// --------------------------------------------------------------------------
+// THEME INITIALIZATION AND USER PREFERENCE
+// --------------------------------------------------------------------------
+
 export function initializeTheme() {
     const savedAppearance = (localStorage.getItem('appearance') as Appearance) || 'system';
 
@@ -25,6 +33,10 @@ export function initializeTheme() {
     // Add the event listener for system theme changes...
     mediaQuery.addEventListener('change', handleSystemThemeChange);
 }
+
+// --------------------------------------------------------------------------
+// REACT THEME STATE
+// --------------------------------------------------------------------------
 
 export function useAppearance() {
     const [appearance, setAppearance] = useState<Appearance>('system');

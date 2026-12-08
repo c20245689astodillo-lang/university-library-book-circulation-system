@@ -28,6 +28,10 @@ const focusAreas = [
     },
 ];
 
+// --------------------------------------------------------------------------
+// PUBLIC LANDING PAGE
+// --------------------------------------------------------------------------
+
 export default function Welcome() {
     const { auth } = usePage<SharedData>().props;
 
@@ -37,6 +41,7 @@ export default function Welcome() {
                 <meta name="description" content="Book catalog and loan circulation for the University Library BCS." />
             </Head>
             <div className="min-h-screen bg-[#f5f4ef] text-slate-950 dark:bg-slate-950 dark:text-slate-50">
+                {/* Main navigation */}
                 <header className="sticky top-0 z-50 border-b border-slate-900/5 bg-[#f5f4ef]/95 backdrop-blur-md dark:border-white/10 dark:bg-slate-950/90">
                     <div className="mx-auto flex min-h-20 w-full max-w-7xl flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:gap-x-6 sm:px-6 lg:grid lg:grid-cols-[1fr_auto_1fr] lg:px-8">
                         <Link
@@ -92,6 +97,7 @@ export default function Welcome() {
                 </header>
 
                 <main>
+                    {/* Welcome message and library image */}
                     <section
                         id="home"
                         className="mx-auto grid w-full max-w-7xl scroll-mt-32 items-center gap-10 px-4 pt-8 pb-16 sm:px-6 sm:pt-12 sm:pb-20 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16 lg:px-8 lg:pt-14 lg:pb-24"
@@ -152,6 +158,7 @@ export default function Welcome() {
                         </div>
                     </section>
 
+                    {/* Library tools and workflow */}
                     <section
                         id="library-tools"
                         className="scroll-mt-32 border-y border-slate-200 bg-white/70 py-16 sm:py-20 dark:border-white/10 dark:bg-white/[0.03]"
@@ -189,6 +196,7 @@ export default function Welcome() {
                         </div>
                     </section>
 
+                    {/* About the circulation system */}
                     <section
                         id="about"
                         className="mx-auto grid w-full max-w-7xl scroll-mt-32 items-center gap-10 px-4 py-16 sm:px-6 sm:py-20 lg:grid-cols-[1fr_0.9fr] lg:gap-16 lg:px-8 lg:py-24"

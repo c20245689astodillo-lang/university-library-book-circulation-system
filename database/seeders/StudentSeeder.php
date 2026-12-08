@@ -7,6 +7,12 @@ use Illuminate\Database\Seeder;
 
 class StudentSeeder extends Seeder
 {
+    /*
+    |--------------------------------------------------------------------------
+    | SAMPLE STUDENTS
+    |--------------------------------------------------------------------------
+    */
+
     public function run(): void
     {
         $students = [

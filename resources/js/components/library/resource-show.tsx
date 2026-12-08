@@ -27,6 +27,7 @@ export default function ResourceShow({ title, path, editPath, rows }: ResourceSh
         >
             <Head title={title} />
             <main className="mx-auto flex w-full max-w-3xl min-w-0 flex-col gap-6 p-4 sm:p-6 lg:p-8">
+                {/* Record title and edit action */}
                 <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                     <div className="min-w-0">
                         <p className="text-muted-foreground text-sm font-medium">Library record</p>
@@ -38,6 +39,7 @@ export default function ResourceShow({ title, path, editPath, rows }: ResourceSh
                         </Link>
                     </Button>
                 </header>
+                {/* Saved record fields */}
                 <Card>
                     <CardHeader className="border-b">
                         <CardTitle className="text-lg">Record details</CardTitle>
@@ -60,6 +62,7 @@ export default function ResourceShow({ title, path, editPath, rows }: ResourceSh
                         </dl>
                     </CardContent>
                 </Card>
+                {/* Return to the resource list */}
                 <Button variant="ghost" className="w-fit px-2" asChild>
                     <Link href={path}>
                         <ArrowLeft aria-hidden="true" /> Back to list

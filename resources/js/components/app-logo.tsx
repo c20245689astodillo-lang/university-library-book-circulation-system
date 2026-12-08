@@ -1,5 +1,9 @@
 import AppLogoIcon from './app-logo-icon';
 
+// --------------------------------------------------------------------------
+// LIBRARY BRANDING
+// --------------------------------------------------------------------------
+
 export default function AppLogo() {
     return (
         <div className="flex min-w-0 items-center gap-3">

@@ -11,6 +11,12 @@ use Illuminate\Validation\Rule;
 
 class UpdateBookRequest extends FormRequest
 {
+    /*
+    |--------------------------------------------------------------------------
+    | REQUEST AUTHORIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -18,6 +24,12 @@ class UpdateBookRequest extends FormRequest
 
         return $user instanceof User && $book instanceof Book && $user->can('update', $book);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | INPUT NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
 
     protected function prepareForValidation(): void
     {
@@ -48,6 +60,12 @@ class UpdateBookRequest extends FormRequest
             $value,
         ) ?? $value;
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | BOOK UPDATE VALIDATION
+    |--------------------------------------------------------------------------
+    */
 
     public function rules(): array
     {
@@ -86,6 +104,12 @@ class UpdateBookRequest extends FormRequest
             'author_name.max' => 'The author name may not be longer than 255 characters.',
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CUSTOM TEXT VALIDATION
+    |--------------------------------------------------------------------------
+    */
 
     private function isbnRule(): Closure
     {

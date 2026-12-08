@@ -7,6 +7,12 @@ use App\Models\User;
 
 class StudentPolicy
 {
+    /*
+    |--------------------------------------------------------------------------
+    | STUDENT ACCESS RULES
+    |--------------------------------------------------------------------------
+    */
+
     public function view(User $user, Student $student): bool
     {
         return (bool) $user->is_librarian;

@@ -14,6 +14,10 @@ import { ArrowLeftRight, BookOpen, LayoutGrid, Menu } from 'lucide-react';
 import AppLogo from './app-logo';
 import AppLogoIcon from './app-logo-icon';
 
+// --------------------------------------------------------------------------
+// HEADER NAVIGATION ITEMS
+// --------------------------------------------------------------------------
+
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
@@ -44,6 +48,7 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
     const getInitials = useInitials();
     return (
         <>
+            {/* Main header and account menu */}
             <div className="border-sidebar-border/80 border-b">
                 <div className="mx-auto flex h-16 items-center px-4 md:max-w-7xl">
                     {/* Mobile Menu */}
@@ -120,6 +125,7 @@ export function AppHeader({ breadcrumbs = [] }: AppHeaderProps) {
                     </div>
                 </div>
             </div>
+            {/* Page breadcrumb trail */}
             {breadcrumbs.length > 1 && (
                 <div className="border-sidebar-border/70 flex w-full border-b">
                     <div className="mx-auto flex h-12 w-full items-center justify-start px-4 text-neutral-500 md:max-w-7xl">

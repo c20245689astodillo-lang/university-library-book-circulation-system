@@ -8,6 +8,12 @@ use Illuminate\Database\Seeder;
 
 class BookSeeder extends Seeder
 {
+    /*
+    |--------------------------------------------------------------------------
+    | SAMPLE BOOK CATALOG
+    |--------------------------------------------------------------------------
+    */
+
     public function run(): void
     {
         $books = [

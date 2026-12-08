@@ -10,6 +10,12 @@ class ProfileUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
+    /*
+    |--------------------------------------------------------------------------
+    | PROFILE SETTINGS
+    |--------------------------------------------------------------------------
+    */
+
     public function test_profile_page_is_displayed()
     {
         $user = User::factory()->create();

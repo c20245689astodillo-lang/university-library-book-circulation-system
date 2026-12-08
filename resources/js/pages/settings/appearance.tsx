@@ -15,6 +15,10 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+// --------------------------------------------------------------------------
+// APPEARANCE SETTINGS
+// --------------------------------------------------------------------------
+
 export default function Appearance() {
     return (
         <AppLayout breadcrumbs={breadcrumbs}>

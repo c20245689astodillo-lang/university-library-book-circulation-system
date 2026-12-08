@@ -16,7 +16,59 @@ class BookService
 {
     public function __construct(private LoanService $loans) {}
 
-    public function index(?string $search = null): LengthAwarePaginator
+    /*
+    |--------------------------------------------------------------------------
+    | REUSABLE SANITIZATION
+    |--------------------------------------------------------------------------
+    */
+
+    public function normalizeSearch(?string $search): ?string
+    {
+        $search = $search === null ? null : trim(strip_tags($search));
+
+        return $search !== '' ? $search : null;
+    }
+
+    private function paginationLimit(int $perPage): int
+    {
+        return max(1, min($perPage, 100));
+    }
+
+    private function sanitize(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (is_string($value)) {
+                $data[$key] = trim(strip_tags($value));
+            }
+        }
+
+        foreach (['publisher_name', 'book_title', 'author_name'] as $field) {
+            if (isset($data[$field]) && is_string($data[$field])) {
+                $data[$field] = $field === 'book_title'
+                    ? BookTextRules::titleCase($data[$field])
+                    : $this->sentenceCase($data[$field]);
+            }
+        }
+
+        return $data;
+    }
+
+    private function sentenceCase(string $value): string
+    {
+        return preg_replace_callback(
+            '~^([^\p{L}]*)(\p{L})(.*)$~us',
+            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8').mb_strtolower($matches[3], 'UTF-8'),
+            $value,
+        ) ?? $value;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CATALOG AND ARCHIVES
+    |--------------------------------------------------------------------------
+    */
+
+    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator
     {
         $search = $this->normalizeSearch($search);
 
@@ -39,11 +91,11 @@ class BookService
             ->orderByRaw("CASE WHEN book_isbn LIKE '100-%' THEN CAST(SUBSTR(book_isbn, 5) AS DECIMAL(10, 0)) END")
             ->orderBy('book_isbn')
             ->orderBy('id')
-            ->paginate(10)
+            ->paginate($this->paginationLimit($perPage))
             ->withQueryString();
     }
 
-    public function archivedRecords(string $type, ?string $search = null): LengthAwarePaginator
+    public function archivedRecords(string $type, ?string $search = null, int $perPage = 10): LengthAwarePaginator
     {
         $search = $this->normalizeSearch($search);
 
@@ -57,7 +109,7 @@ class BookService
                         ->orWhere('author_name', 'like', '%'.$search.'%')
                         ->orWhereHas('publisher', fn ($publisher) => $publisher->where('publisher_name', 'like', '%'.$search.'%'));
                 }))
-                ->latest('archived_at')->latest('id')->paginate(10)->through(fn (Book $book) => [
+                ->latest('archived_at')->latest('id')->paginate($this->paginationLimit($perPage))->through(fn (Book $book) => [
                     'id' => $book->id,
                     'type' => 'books',
                     'name' => $book->book_title,
@@ -73,7 +125,7 @@ class BookService
                     $query->whereHas('student', fn ($student) => $student->where('student_number', 'like', '%'.$search.'%')->orWhere('student_name', 'like', '%'.$search.'%'))
                         ->orWhereHas('book', fn ($book) => $book->where('book_isbn', 'like', '%'.$search.'%')->orWhere('book_title', 'like', '%'.$search.'%'));
                 }))
-                ->latest('archived_at')->latest('id')->paginate(10)->through(fn (Loan $loan) => [
+                ->latest('archived_at')->latest('id')->paginate($this->paginationLimit($perPage))->through(fn (Loan $loan) => [
                     'id' => $loan->id,
                     'type' => 'loans',
                     'name' => $loan->book?->book_title ?? 'Unknown book',
@@ -121,13 +173,6 @@ class BookService
             ->values();
     }
 
-    public function normalizeSearch(?string $search): ?string
-    {
-        $search = $search === null ? null : trim(strip_tags($search));
-
-        return $search !== '' ? $search : null;
-    }
-
     public function createFormData(): array
     {
         return [
@@ -147,6 +192,12 @@ class BookService
             ...$this->formSuggestions($book),
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | FORM SUGGESTIONS
+    |--------------------------------------------------------------------------
+    */
 
     private function formSuggestions(?Book $excludeBook = null): array
     {
@@ -182,6 +233,12 @@ class BookService
                 ->all(),
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | BOOK CODE GENERATION
+    |--------------------------------------------------------------------------
+    */
 
     public function nextAvailableBookCodes(int $limit = 5): array
     {
@@ -222,6 +279,12 @@ class BookService
     {
         return $this->nextAvailableBookCodes(1)[0];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | BOOK CREATION AND UPDATES
+    |--------------------------------------------------------------------------
+    */
 
     public function create(array $data): Book
     {
@@ -311,33 +374,11 @@ class BookService
         });
     }
 
-    private function sanitize(array $data): array
-    {
-        foreach ($data as $key => $value) {
-            if (is_string($value)) {
-                $data[$key] = trim(strip_tags($value));
-            }
-        }
-
-        foreach (['publisher_name', 'book_title', 'author_name'] as $field) {
-            if (isset($data[$field]) && is_string($data[$field])) {
-                $data[$field] = $field === 'book_title'
-                    ? BookTextRules::titleCase($data[$field])
-                    : $this->sentenceCase($data[$field]);
-            }
-        }
-
-        return $data;
-    }
-
-    private function sentenceCase(string $value): string
-    {
-        return preg_replace_callback(
-            '~^([^\p{L}]*)(\p{L})(.*)$~us',
-            static fn (array $matches): string => $matches[1].mb_strtoupper($matches[2], 'UTF-8').mb_strtolower($matches[3], 'UTF-8'),
-            $value,
-        ) ?? $value;
-    }
+    /*
+    |--------------------------------------------------------------------------
+    | PUBLISHER RESOLUTION
+    |--------------------------------------------------------------------------
+    */
 
     private function resolvePublisher(array $data, ?int $currentPublisherId = null): Publisher
     {
@@ -371,6 +412,12 @@ class BookService
 
         return $publisher;
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | DUPLICATE CHECKS
+    |--------------------------------------------------------------------------
+    */
 
     private function assertUniqueTitleAuthorPair(array $data, ?int $exceptBookId = null): void
     {

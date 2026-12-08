@@ -1,8 +1,16 @@
 import { LucideIcon } from 'lucide-react';
 
+// --------------------------------------------------------------------------
+// AUTHENTICATED USER DATA
+// --------------------------------------------------------------------------
+
 export interface Auth {
     user: User;
 }
+
+// --------------------------------------------------------------------------
+// NAVIGATION DATA
+// --------------------------------------------------------------------------
 
 export interface BreadcrumbItem {
     title: string;
@@ -21,6 +29,10 @@ export interface NavItem {
     isActive?: boolean;
 }
 
+// --------------------------------------------------------------------------
+// SHARED INERTIA PAGE DATA
+// --------------------------------------------------------------------------
+
 export interface SharedData {
     name: string;
     quote: { message: string; author: string };
@@ -28,6 +40,10 @@ export interface SharedData {
     auth: Auth;
     [key: string]: unknown;
 }
+
+// --------------------------------------------------------------------------
+// USER RECORD
+// --------------------------------------------------------------------------
 
 export interface User {
     id: number;

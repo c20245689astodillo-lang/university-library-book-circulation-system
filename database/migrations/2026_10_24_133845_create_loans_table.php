@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE LOANS TABLE
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Run the migrations.
      */
@@ -24,6 +30,12 @@ return new class extends Migration
             $table->timestamps();
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE LOANS TABLE
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Reverse the migrations.

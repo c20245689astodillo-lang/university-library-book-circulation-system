@@ -12,6 +12,12 @@ class SoftDeleteExpiredArchives extends Command
 
     protected $description = 'Soft-delete books and loans archived more than one month ago';
 
+    /*
+    |--------------------------------------------------------------------------
+    | EXPIRE OLD ARCHIVES
+    |--------------------------------------------------------------------------
+    */
+
     public function handle(): int
     {
         $cutoff = now()->subMonthNoOverflow();

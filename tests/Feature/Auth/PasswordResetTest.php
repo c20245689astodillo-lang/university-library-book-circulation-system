@@ -12,6 +12,12 @@ class PasswordResetTest extends TestCase
 {
     use RefreshDatabase;
 
+    /*
+    |--------------------------------------------------------------------------
+    | PASSWORD RESET FLOW
+    |--------------------------------------------------------------------------
+    */
+
     public function test_reset_password_link_screen_can_be_rendered()
     {
         $response = $this->get('/forgot-password');

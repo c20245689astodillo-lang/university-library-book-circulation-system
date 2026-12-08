@@ -17,6 +17,10 @@ import { Head, Link, useForm } from '@inertiajs/react';
 import { BookOpen, CalendarDays, UserRound } from 'lucide-react';
 import type { FormEvent } from 'react';
 
+// --------------------------------------------------------------------------
+// FORM FIELD TYPES
+// --------------------------------------------------------------------------
+
 export type FormValue = string | number | null;
 
 export type SelectOption = {
@@ -74,6 +78,10 @@ function sentenceCase(value: string): string {
     );
 }
 
+// --------------------------------------------------------------------------
+// FORM COMPONENT
+// --------------------------------------------------------------------------
+
 type ResourceFormProps = {
     title: string;
     path: string;
@@ -90,6 +98,7 @@ type ResourceFormProps = {
 };
 
 export default function ResourceForm({ title, path, action, method, values, fields, uniquePairConstraint }: ResourceFormProps) {
+    // Prepare the initial values and check cross-field constraints.
     const initialValues = { ...values };
 
     for (const field of fields) {
@@ -140,6 +149,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
         }
     }
 
+    // Render each configured field with its matching input control.
     return (
         <AppLayout
             breadcrumbs={[

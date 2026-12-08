@@ -11,12 +11,24 @@ use Illuminate\Validation\Rule;
 
 class StoreBookRequest extends FormRequest
 {
+    /*
+    |--------------------------------------------------------------------------
+    | REQUEST AUTHORIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public function authorize(): bool
     {
         $user = $this->user();
 
         return $user instanceof User && $user->can('create', Book::class);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | INPUT NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
 
     protected function prepareForValidation(): void
     {
@@ -52,6 +64,12 @@ class StoreBookRequest extends FormRequest
         ) ?? $value;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | BOOK VALIDATION RULES AND MESSAGES
+    |--------------------------------------------------------------------------
+    */
+
     public function rules(): array
     {
         return [
@@ -83,6 +101,12 @@ class StoreBookRequest extends FormRequest
             'author_name.max' => 'The author name may not be longer than 255 characters.',
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | CUSTOM TEXT VALIDATION
+    |--------------------------------------------------------------------------
+    */
 
     private function authorNameRule(): Closure
     {

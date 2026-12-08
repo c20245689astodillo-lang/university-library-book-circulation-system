@@ -4,6 +4,12 @@ namespace App\Support;
 
 class StudentNumber
 {
+    /*
+    |--------------------------------------------------------------------------
+    | STUDENT NUMBER NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public static function normalize(string $studentNumber): string
     {
         $studentNumber = trim(strip_tags($studentNumber));

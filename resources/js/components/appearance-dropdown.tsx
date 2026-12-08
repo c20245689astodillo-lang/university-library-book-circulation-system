@@ -4,6 +4,10 @@ import { useAppearance } from '@/hooks/use-appearance';
 import { Monitor, Moon, Sun } from 'lucide-react';
 import { HTMLAttributes } from 'react';
 
+// --------------------------------------------------------------------------
+// APPEARANCE DROPDOWN CONTROLS
+// --------------------------------------------------------------------------
+
 export default function AppearanceToggleDropdown({ className = '', ...props }: HTMLAttributes<HTMLDivElement>) {
     const { appearance, updateAppearance } = useAppearance();
 

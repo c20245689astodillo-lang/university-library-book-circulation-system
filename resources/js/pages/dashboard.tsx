@@ -48,6 +48,10 @@ const formatDate = (value: string) =>
     new Intl.DateTimeFormat('en-PH', { month: 'short', day: 'numeric' }).format(new Date(`${value.slice(0, 10)}T12:00:00`));
 const formatPHP = (value: number | string) => new Intl.NumberFormat('en-PH', { style: 'currency', currency: 'PHP' }).format(Number(value));
 
+// --------------------------------------------------------------------------
+// LOAN STATUS AND SUMMARY CARDS
+// --------------------------------------------------------------------------
+
 function loanStatus(loan: RecentLoan, today: string): LoanStatus {
     if (loan.return_date) return { label: 'Returned', variant: 'outline' };
     if (loan.issue_date.slice(0, 10) > today) return { label: 'Reserved', variant: 'secondary' };
@@ -112,6 +116,7 @@ export default function Dashboard({
             <Head title="University Library Dashboard" />
             <main className="w-full flex-1 bg-[#f5f4ef] text-slate-950 dark:bg-slate-950 dark:text-slate-50">
                 <div className="mx-auto flex w-full max-w-7xl min-w-0 flex-col gap-5 p-4 sm:p-5 lg:p-6">
+                    {/* Dashboard heading and quick actions */}
                     <header className="flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
                         <div className="min-w-0">
                             <p className="text-muted-foreground text-sm font-medium">Library records</p>
@@ -141,6 +146,7 @@ export default function Dashboard({
                         </Alert>
                     )}
 
+                    {/* Circulation overview */}
                     <Card className="relative isolate overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-emerald-950 text-white">
                         <img
                             src="/library-hero.webp?v=2mb"
@@ -172,6 +178,7 @@ export default function Dashboard({
                         </CardContent>
                     </Card>
 
+                    {/* Library totals */}
                     <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="Book and loan statistics">
                         <MetricCard title="Books in catalog" value={stats.books} note="Titles in catalog" href="/books" icon={BookOpen} />
                         <MetricCard title="On loan" value={stats.activeLoans} note="Awaiting return" href="/loans" icon={Clock3} />
@@ -180,6 +187,7 @@ export default function Dashboard({
                     </section>
 
                     <div className="grid gap-5 xl:grid-cols-[minmax(0,1.7fr)_minmax(18rem,0.8fr)]">
+                        {/* Recent loans */}
                         <section aria-labelledby="recent-circulation-title">
                             <Card>
                                 <CardHeader className="flex-col items-start justify-between gap-2 border-b sm:flex-row sm:items-center sm:space-y-0">
@@ -288,6 +296,7 @@ export default function Dashboard({
                         </section>
 
                         <aside className="flex flex-col gap-5">
+                            {/* Items needing attention */}
                             <Card>
                                 <CardHeader>
                                     <CardTitle className="text-base">Needs attention</CardTitle>
@@ -323,6 +332,7 @@ export default function Dashboard({
                         </aside>
                     </div>
 
+                    {/* Fine payment overview */}
                     <section id="fine-payments" aria-labelledby="fine-payments-title">
                         <Card>
                             <CardHeader className="flex-col items-start justify-between gap-2 border-b sm:flex-row sm:items-center sm:space-y-0">

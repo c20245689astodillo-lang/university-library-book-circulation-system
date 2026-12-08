@@ -20,6 +20,10 @@ type Props = {
     existingBookPairs?: { title: string; author: string }[];
 };
 
+// --------------------------------------------------------------------------
+// BOOK FORM DATA
+// --------------------------------------------------------------------------
+
 export default function BookForm({
     book,
     publishers,
@@ -37,6 +41,8 @@ export default function BookForm({
         book_title: book?.book_title ?? '',
         author_name: book?.author_name ?? '',
     };
+
+    // Configure publisher, code, title, and author fields.
     const fields: FormField[] = [
         {
             name: 'publisher_name',

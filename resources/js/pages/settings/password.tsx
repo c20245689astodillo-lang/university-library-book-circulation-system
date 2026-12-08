@@ -19,6 +19,10 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+// --------------------------------------------------------------------------
+// PASSWORD SETTINGS FORM
+// --------------------------------------------------------------------------
+
 export default function Password() {
     const passwordInput = useRef<HTMLInputElement>(null);
     const currentPasswordInput = useRef<HTMLInputElement>(null);
@@ -58,6 +62,7 @@ export default function Password() {
                     <CardHeader>
                         <HeadingSmall title="Update password" description="Ensure your account is using a long, random password to stay secure" />
                     </CardHeader>
+                    {/* Current and replacement password fields */}
                     <form onSubmit={updatePassword}>
                         <CardContent className="grid gap-5 pt-0">
                             <div className="grid gap-2">

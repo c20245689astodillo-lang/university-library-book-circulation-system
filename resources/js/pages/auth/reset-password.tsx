@@ -22,6 +22,10 @@ interface ResetPasswordForm {
     password_confirmation: string;
 }
 
+// --------------------------------------------------------------------------
+// PASSWORD RESET FORM
+// --------------------------------------------------------------------------
+
 export default function ResetPassword({ token, email }: ResetPasswordProps) {
     const { data, setData, post, processing, errors, reset } = useForm<ResetPasswordForm>({
         token: token,
@@ -41,6 +45,7 @@ export default function ResetPassword({ token, email }: ResetPasswordProps) {
         <AuthLayout title="Reset password" description="Please enter your new password below">
             <Head title="Reset password" />
 
+            {/* Email, new password, and confirmation fields */}
             <form onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">

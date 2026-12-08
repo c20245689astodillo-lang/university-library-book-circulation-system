@@ -10,6 +10,12 @@ use Illuminate\Validation\Rule;
 
 class ProfileUpdateRequest extends FormRequest
 {
+    /*
+    |--------------------------------------------------------------------------
+    | EMAIL NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
+
     protected function prepareForValidation(): void
     {
         $email = $this->input('email');
@@ -18,6 +24,12 @@ class ProfileUpdateRequest extends FormRequest
             $this->merge(['email' => Str::lower(trim($email))]);
         }
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PROFILE VALIDATION
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Get the validation rules that apply to the request.

@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE ACCOUNT TABLES
+    |--------------------------------------------------------------------------
+    */
+
     public function up(): void
     {
         Schema::create('users', function (Blueprint $table) {
@@ -34,6 +40,12 @@ return new class extends Migration
             $table->integer('last_activity')->index();
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE ACCOUNT TABLES
+    |--------------------------------------------------------------------------
+    */
 
     public function down(): void
     {

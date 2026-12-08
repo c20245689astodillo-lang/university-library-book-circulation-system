@@ -5,6 +5,10 @@ interface IconProps extends Omit<LucideProps, 'ref'> {
     iconNode: React.ComponentType<LucideProps>;
 }
 
+// --------------------------------------------------------------------------
+// ICON WRAPPER
+// --------------------------------------------------------------------------
+
 export function Icon({ iconNode: IconComponent, className, ...props }: IconProps) {
     return <IconComponent className={cn('h-4 w-4', className)} {...props} />;
 }

@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE QUEUE TABLES
+    |--------------------------------------------------------------------------
+    */
+
     public function up(): void
     {
         Schema::create('jobs', function (Blueprint $table) {
@@ -41,6 +47,12 @@ return new class extends Migration
             $table->timestamp('failed_at')->useCurrent();
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE QUEUE TABLES
+    |--------------------------------------------------------------------------
+    */
 
     public function down(): void
     {

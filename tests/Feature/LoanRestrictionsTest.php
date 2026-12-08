@@ -15,6 +15,12 @@ class LoanRestrictionsTest extends TestCase
 {
     use RefreshDatabase;
 
+    /*
+    |--------------------------------------------------------------------------
+    | BORROWING LIMITS AND AVAILABILITY
+    |--------------------------------------------------------------------------
+    */
+
     public function test_an_authenticated_teacher_cannot_create_a_third_active_loan(): void
     {
         $this->actingAs(User::factory()->create());
@@ -78,6 +84,12 @@ class LoanRestrictionsTest extends TestCase
         $this->assertDatabaseCount('loans', 1);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | ARCHIVE AND DATE RESTRICTIONS
+    |--------------------------------------------------------------------------
+    */
+
     public function test_an_unreturned_loan_cannot_be_archived_or_its_book_archived(): void
     {
         $this->actingAs(User::factory()->create());
@@ -137,6 +149,12 @@ class LoanRestrictionsTest extends TestCase
             ))
             ->assertSessionHasErrors('due_date');
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | TEST DATA HELPERS
+    |--------------------------------------------------------------------------
+    */
 
     private function createStudent(int $number): Student
     {

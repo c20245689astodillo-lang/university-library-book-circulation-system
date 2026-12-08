@@ -5,6 +5,12 @@ use App\Http\Controllers\Settings\ProfileController;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+/*
+|--------------------------------------------------------------------------
+| USER SETTINGS ROUTES
+|--------------------------------------------------------------------------
+*/
+
 Route::middleware(['auth', 'can:access-library'])->group(function () {
     Route::redirect('settings', 'settings/profile');
 

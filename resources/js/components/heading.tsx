@@ -1,3 +1,7 @@
+// --------------------------------------------------------------------------
+// SETTINGS PAGE HEADING
+// --------------------------------------------------------------------------
+
 export default function Heading({ title, description }: { title: string; description?: string }) {
     return (
         <>

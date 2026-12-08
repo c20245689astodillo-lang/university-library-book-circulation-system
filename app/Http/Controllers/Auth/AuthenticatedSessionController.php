@@ -13,6 +13,12 @@ use Inertia\Response;
 
 class AuthenticatedSessionController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | LOGIN
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Show the login page.
      */
@@ -35,6 +41,12 @@ class AuthenticatedSessionController extends Controller
 
         return redirect()->intended(route('dashboard', absolute: false));
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOGOUT
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Destroy an authenticated session.

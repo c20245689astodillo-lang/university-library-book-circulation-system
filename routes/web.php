@@ -7,9 +7,21 @@ use App\Services\LoanService;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
+/*
+|--------------------------------------------------------------------------
+| PUBLIC PAGE
+|--------------------------------------------------------------------------
+*/
+
 Route::get('/', function () {
     return Inertia::render('welcome');
 })->name('home');
+
+/*
+|--------------------------------------------------------------------------
+| AUTHENTICATED LIBRARY ROUTES
+|--------------------------------------------------------------------------
+*/
 
 Route::middleware(['auth', 'can:access-library'])->group(function () {
     Route::get('dashboard', function (LoanService $loans) {

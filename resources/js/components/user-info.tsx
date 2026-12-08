@@ -2,6 +2,10 @@ import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { useInitials } from '@/hooks/use-initials';
 import { type User } from '@/types';
 
+// --------------------------------------------------------------------------
+// ACCOUNT AVATAR AND DETAILS
+// --------------------------------------------------------------------------
+
 export function UserInfo({ user, showEmail = false, showName = true }: { user: User; showEmail?: boolean; showName?: boolean }) {
     const getInitials = useInitials();
 

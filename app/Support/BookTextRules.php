@@ -4,6 +4,12 @@ namespace App\Support;
 
 class BookTextRules
 {
+    /*
+    |--------------------------------------------------------------------------
+    | TITLE AND AUTHOR RULES
+    |--------------------------------------------------------------------------
+    */
+
     public static function titleCase(string $value): string
     {
         return mb_convert_case(mb_strtolower(trim($value), 'UTF-8'), MB_CASE_TITLE, 'UTF-8');
@@ -41,6 +47,12 @@ class BookTextRules
         return false;
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | PUBLISHER RULES
+    |--------------------------------------------------------------------------
+    */
+
     public static function isValidPublisherName(string $value): bool
     {
         return preg_match('~\p{N}~u', $value) !== 1
@@ -64,6 +76,12 @@ class BookTextRules
 
         return false;
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | SHARED TEXT CHECKS
+    |--------------------------------------------------------------------------
+    */
 
     public static function hasSuspiciousLetterSequence(string $value): bool
     {

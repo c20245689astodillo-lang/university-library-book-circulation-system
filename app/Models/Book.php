@@ -11,11 +11,23 @@ class Book extends Model
 {
     use SoftDeletes;
 
+    /*
+    |--------------------------------------------------------------------------
+    | MODEL ATTRIBUTES
+    |--------------------------------------------------------------------------
+    */
+
     protected $fillable = ['publisher_id', 'book_isbn', 'book_title', 'author_name'];
 
     protected $casts = [
         'archived_at' => 'datetime',
     ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | RELATIONSHIPS
+    |--------------------------------------------------------------------------
+    */
 
     public function publisher(): BelongsTo
     {

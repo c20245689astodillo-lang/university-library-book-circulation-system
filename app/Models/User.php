@@ -13,10 +13,22 @@ class User extends Authenticatable
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    /*
+    |--------------------------------------------------------------------------
+    | EMAIL NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public function setEmailAttribute(string $value): void
     {
         $this->attributes['email'] = Str::lower(trim($value));
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | MASS ASSIGNMENT AND SERIALIZATION
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * The attributes that are mass assignable.
@@ -39,6 +51,12 @@ class User extends Authenticatable
         'password',
         'remember_token',
     ];
+
+    /*
+    |--------------------------------------------------------------------------
+    | ATTRIBUTE CASTS
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Get the attributes that should be cast.

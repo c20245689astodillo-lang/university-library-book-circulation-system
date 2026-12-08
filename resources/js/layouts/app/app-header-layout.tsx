@@ -11,6 +11,7 @@ interface AppHeaderLayoutProps {
 export default function AppHeaderLayout({ children, breadcrumbs }: AppHeaderLayoutProps) {
     return (
         <AppShell>
+            {/* Header navigation and page content */}
             <AppHeader breadcrumbs={breadcrumbs} />
             <AppContent>{children}</AppContent>
         </AppShell>

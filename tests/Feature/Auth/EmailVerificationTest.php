@@ -13,6 +13,12 @@ class EmailVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /*
+    |--------------------------------------------------------------------------
+    | EMAIL VERIFICATION FLOW
+    |--------------------------------------------------------------------------
+    */
+
     public function test_email_verification_screen_can_be_rendered()
     {
         $user = User::factory()->unverified()->create();

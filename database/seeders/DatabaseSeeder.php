@@ -6,6 +6,12 @@ use Illuminate\Database\Seeder;
 
 class DatabaseSeeder extends Seeder
 {
+    /*
+    |--------------------------------------------------------------------------
+    | SEED LIBRARY DATA
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Seed the application's database.
      */

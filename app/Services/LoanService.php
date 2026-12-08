@@ -14,6 +14,12 @@ use Illuminate\Validation\ValidationException;
 
 class LoanService
 {
+    /*
+    |--------------------------------------------------------------------------
+    | CIRCULATION RULES
+    |--------------------------------------------------------------------------
+    */
+
     private const UNPAID_FINE_LIMIT_CENTS = 50000;
 
     private const MAX_ACTIVE_ITEMS_PER_STUDENT = 2;
@@ -21,6 +27,41 @@ class LoanService
     public const DEFAULT_FINE_PER_DAY = 20;
 
     public const RESERVATION_PICKUP_DAYS = 3;
+
+    /*
+    |--------------------------------------------------------------------------
+    | REUSABLE SANITIZATION
+    |--------------------------------------------------------------------------
+    */
+
+    public function normalizeSearch(?string $search): ?string
+    {
+        $search = $search === null ? null : trim(strip_tags($search));
+
+        return $search !== '' ? $search : null;
+    }
+
+    private function paginationLimit(int $perPage): int
+    {
+        return max(1, min($perPage, 100));
+    }
+
+    private function sanitize(array $data): array
+    {
+        foreach ($data as $key => $value) {
+            if (is_string($value)) {
+                $data[$key] = trim(strip_tags($value));
+            }
+        }
+
+        return $data;
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | DASHBOARD SUMMARY
+    |--------------------------------------------------------------------------
+    */
 
     public function dashboardSummary(): array
     {
@@ -78,7 +119,13 @@ class LoanService
         ];
     }
 
-    public function index(?string $search = null): LengthAwarePaginator
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN LIST AND FORM DATA
+    |--------------------------------------------------------------------------
+    */
+
+    public function index(?string $search = null, int $perPage = 10): LengthAwarePaginator
     {
         $this->refreshOverdueFines();
         $search = $this->normalizeSearch($search);
@@ -108,7 +155,7 @@ class LoanService
             ->orderByRaw('CASE WHEN issue_date = ? THEN 0 ELSE 1 END', [Carbon::today()->toDateString()])
             ->latest('issue_date')
             ->latest('id')
-            ->paginate(10)
+            ->paginate($this->paginationLimit($perPage))
             ->through(fn (Loan $loan) => $this->presentReservationState($loan))
             ->withQueryString();
     }
@@ -196,12 +243,11 @@ class LoanService
         ];
     }
 
-    public function normalizeSearch(?string $search): ?string
-    {
-        $search = $search === null ? null : trim(strip_tags($search));
-
-        return $search !== '' ? $search : null;
-    }
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN CREATION AND UPDATES
+    |--------------------------------------------------------------------------
+    */
 
     public function create(array $data): Loan
     {
@@ -299,6 +345,12 @@ class LoanService
         });
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | FINE PAYMENT
+    |--------------------------------------------------------------------------
+    */
+
     public function updateFinePaymentStatus(Fine $fine, string $paymentStatus): void
     {
         DB::transaction(function () use ($fine, $paymentStatus): void {
@@ -319,6 +371,12 @@ class LoanService
             $lockedFine->update(['payment_status' => $paymentStatus]);
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RESERVATION PICKUP
+    |--------------------------------------------------------------------------
+    */
 
     public function markPickedUp(Loan $loan): void
     {
@@ -366,6 +424,12 @@ class LoanService
         });
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | ARCHIVING
+    |--------------------------------------------------------------------------
+    */
+
     public function archive(Loan $loan): void
     {
         DB::transaction(function () use ($loan): void {
@@ -398,6 +462,12 @@ class LoanService
             $lockedLoan->forceFill(['archived_at' => null])->save();
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN AND RESERVATION HELPERS
+    |--------------------------------------------------------------------------
+    */
 
     private function activeLoansQuery(): Builder
     {
@@ -489,6 +559,12 @@ class LoanService
         return $reservationDate->copy()->addDays(self::RESERVATION_PICKUP_DAYS - 1);
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | BORROWING LIMITS AND AVAILABILITY
+    |--------------------------------------------------------------------------
+    */
+
     private function assertStudentCanBorrow(int $studentId, ?Loan $except = null, bool $willBeActive = true): void
     {
         $student = Student::query()->whereKey($studentId)->lockForUpdate()->firstOrFail();
@@ -559,6 +635,12 @@ class LoanService
         return Book::query()->whereKey($bookId)->lockForUpdate()->firstOrFail();
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | CALCULATED FINES
+    |--------------------------------------------------------------------------
+    */
+
     private function synchronizeCalculatedFine(Loan $loan): void
     {
         $fine = $loan->fine()->lockForUpdate()->first();
@@ -608,14 +690,4 @@ class LoanService
         ]);
     }
 
-    private function sanitize(array $data): array
-    {
-        foreach ($data as $key => $value) {
-            if (is_string($value)) {
-                $data[$key] = trim(strip_tags($value));
-            }
-        }
-
-        return $data;
-    }
 }

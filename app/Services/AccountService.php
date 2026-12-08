@@ -9,22 +9,50 @@ use Illuminate\Support\Str;
 
 class AccountService
 {
+    /*
+    |--------------------------------------------------------------------------
+    | REUSABLE SANITIZATION
+    |--------------------------------------------------------------------------
+    */
+
+    private function sanitizeName(string $name): string
+    {
+        return trim(strip_tags($name));
+    }
+
+    private function normalizeEmail(string $email): string
+    {
+        return Str::lower(trim($email));
+    }
+
+    /*
+    |--------------------------------------------------------------------------
+    | ACCOUNT REGISTRATION
+    |--------------------------------------------------------------------------
+    */
+
     public function register(array $data): User
     {
         return DB::transaction(fn (): User => User::query()->create([
-            'name' => trim(strip_tags((string) $data['name'])),
-            'email' => Str::lower(trim((string) $data['email'])),
+            'name' => $this->sanitizeName((string) $data['name']),
+            'email' => $this->normalizeEmail((string) $data['email']),
             'password' => Hash::make((string) $data['password']),
             'is_librarian' => true,
         ]));
     }
 
+    /*
+    |--------------------------------------------------------------------------
+    | PROFILE MANAGEMENT
+    |--------------------------------------------------------------------------
+    */
+
     public function updateProfile(User $user, array $data): bool
     {
         return DB::transaction(function () use ($user, $data): bool {
             $user->fill([
-                'name' => trim(strip_tags((string) $data['name'])),
-                'email' => Str::lower(trim((string) $data['email'])),
+                'name' => $this->sanitizeName((string) $data['name']),
+                'email' => $this->normalizeEmail((string) $data['email']),
             ]);
 
             if ($user->isDirty('email')) {
@@ -34,6 +62,12 @@ class AccountService
             return $user->save();
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PASSWORD MANAGEMENT
+    |--------------------------------------------------------------------------
+    */
 
     public function updatePassword(User $user, string $password): bool
     {
@@ -47,6 +81,12 @@ class AccountService
             'remember_token' => Str::random(60),
         ])->save();
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | EMAIL VERIFICATION
+    |--------------------------------------------------------------------------
+    */
 
     public function verifyEmail(User $user): bool
     {

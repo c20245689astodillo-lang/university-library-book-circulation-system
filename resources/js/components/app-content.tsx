@@ -6,6 +6,7 @@ interface AppContentProps extends React.ComponentProps<'div'> {
 }
 
 export function AppContent({ variant = 'header', children, ...props }: AppContentProps) {
+    // Use the sidebar inset when the page is inside the sidebar shell.
     if (variant === 'sidebar') {
         return <SidebarInset {...props}>{children}</SidebarInset>;
     }

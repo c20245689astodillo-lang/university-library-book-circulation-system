@@ -10,6 +10,12 @@ use Inertia\Response;
 
 class EmailVerificationPromptController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | VERIFICATION PROMPT
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Show the email verification prompt page.
      */

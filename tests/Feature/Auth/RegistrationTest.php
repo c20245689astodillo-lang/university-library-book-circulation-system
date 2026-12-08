@@ -9,6 +9,12 @@ class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /*
+    |--------------------------------------------------------------------------
+    | REGISTRATION FLOW
+    |--------------------------------------------------------------------------
+    */
+
     public function test_registration_screen_can_be_rendered()
     {
         $response = $this->get('/register');

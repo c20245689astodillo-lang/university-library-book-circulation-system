@@ -12,12 +12,24 @@ use Throwable;
 
 class StoreLoanRequest extends FormRequest
 {
+    /*
+    |--------------------------------------------------------------------------
+    | REQUEST AUTHORIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public function authorize(): bool
     {
         $user = $this->user();
 
         return $user instanceof User && $user->can('create', Loan::class);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN VALIDATION
+    |--------------------------------------------------------------------------
+    */
 
     public function rules(): array
     {
@@ -64,6 +76,12 @@ class StoreLoanRequest extends FormRequest
             'fine_per_day.min' => 'The daily fine cannot be negative.',
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | DATE VALIDATION HELPER
+    |--------------------------------------------------------------------------
+    */
 
     private function withinDaysAfter(mixed $anchorDate, int $days, string $message): Closure
     {

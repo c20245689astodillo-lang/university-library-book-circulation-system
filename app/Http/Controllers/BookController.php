@@ -15,15 +15,23 @@ class BookController extends Controller
 {
     public function __construct(private BookService $service) {}
 
+    /*
+    |--------------------------------------------------------------------------
+    | CATALOG AND ARCHIVE LISTS
+    |--------------------------------------------------------------------------
+    */
+
     public function index(Request $request): Response
     {
         $validated = $request->validate([
             'search' => ['nullable', 'string', 'max:255'],
+            'per_page' => ['nullable', 'integer', 'min:1'],
         ]);
         $search = $this->service->normalizeSearch($validated['search'] ?? null);
+        $perPage = (int) ($validated['per_page'] ?? 10);
 
         return Inertia::render('books/index', [
-            'books' => $this->service->index($search),
+            'books' => $this->service->index($search, $perPage),
             'filters' => ['search' => $search ?? ''],
         ]);
     }
@@ -33,12 +41,14 @@ class BookController extends Controller
         $validated = $request->validate([
             'type' => ['nullable', 'string', 'in:books,loans'],
             'search' => ['nullable', 'string', 'max:255'],
+            'per_page' => ['nullable', 'integer', 'min:1'],
         ]);
         $type = $validated['type'] ?? 'books';
         $search = $this->service->normalizeSearch($validated['search'] ?? null);
+        $perPage = (int) ($validated['per_page'] ?? 10);
 
         return Inertia::render('books/index', [
-            'records' => $this->service->archivedRecords($type, $search),
+            'records' => $this->service->archivedRecords($type, $search, $perPage),
             'archiveType' => $type,
             'isArchives' => true,
             'filters' => ['search' => $search ?? ''],
@@ -60,6 +70,12 @@ class BookController extends Controller
 
         return redirect()->route('archives.index', ['type' => $type])->with('success', ucfirst(rtrim($type, 's')).' restored.');
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | BOOK FORM AND RESOURCE ACTIONS
+    |--------------------------------------------------------------------------
+    */
 
     public function create(): Response
     {

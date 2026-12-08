@@ -7,6 +7,12 @@ use App\Models\User;
 
 class LoanPolicy
 {
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN ACCESS RULES
+    |--------------------------------------------------------------------------
+    */
+
     public function create(User $user): bool
     {
         return (bool) $user->is_librarian;

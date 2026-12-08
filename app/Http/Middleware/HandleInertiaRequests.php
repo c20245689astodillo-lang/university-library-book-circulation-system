@@ -10,10 +10,22 @@ class HandleInertiaRequests extends Middleware
 {
     protected $rootView = 'app';
 
+    /*
+    |--------------------------------------------------------------------------
+    | ASSET VERSIONING
+    |--------------------------------------------------------------------------
+    */
+
     public function version(Request $request): ?string
     {
         return parent::version($request);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | SHARED PAGE DATA
+    |--------------------------------------------------------------------------
+    */
 
     public function share(Request $request): array
     {

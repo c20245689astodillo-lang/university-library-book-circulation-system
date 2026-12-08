@@ -20,6 +20,10 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
+// --------------------------------------------------------------------------
+// PROFILE SETTINGS FORM
+// --------------------------------------------------------------------------
+
 export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: boolean; status?: string }) {
     const { auth } = usePage<SharedData>().props;
 
@@ -43,6 +47,7 @@ export default function Profile({ mustVerifyEmail, status }: { mustVerifyEmail: 
                     <CardHeader>
                         <HeadingSmall title="Profile information" description="Update your name and email address" />
                     </CardHeader>
+                    {/* Name, email, and verification status */}
                     <form onSubmit={submit}>
                         <CardContent className="grid gap-5 pt-0">
                             <div className="grid gap-2">

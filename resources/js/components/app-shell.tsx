@@ -6,6 +6,10 @@ interface AppShellProps {
     variant?: 'header' | 'sidebar';
 }
 
+// --------------------------------------------------------------------------
+// PERSISTED SIDEBAR STATE AND SHELL LAYOUT
+// --------------------------------------------------------------------------
+
 export function AppShell({ children, variant = 'header' }: AppShellProps) {
     const [isOpen, setIsOpen] = useState(() => (typeof window !== 'undefined' ? localStorage.getItem('sidebar') !== 'false' : true));
 

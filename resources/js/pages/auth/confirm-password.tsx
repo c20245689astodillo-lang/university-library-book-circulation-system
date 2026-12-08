@@ -9,6 +9,10 @@ import { Label } from '@/components/ui/label';
 import { PasswordInput } from '@/components/ui/password-input';
 import AuthLayout from '@/layouts/auth-layout';
 
+// --------------------------------------------------------------------------
+// PASSWORD CONFIRMATION
+// --------------------------------------------------------------------------
+
 export default function ConfirmPassword() {
     const { data, setData, post, processing, errors, reset } = useForm({
         password: '',
@@ -29,6 +33,7 @@ export default function ConfirmPassword() {
         >
             <Head title="Confirm password" />
 
+            {/* Password entry and confirmation action */}
             <form onSubmit={submit}>
                 <div className="space-y-6">
                     <div className="grid gap-2">

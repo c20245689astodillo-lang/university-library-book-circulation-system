@@ -35,6 +35,10 @@ const archiveCategories: { type: ArchiveType; label: string }[] = [
     { type: 'loans', label: 'Loans' },
 ];
 
+// --------------------------------------------------------------------------
+// ARCHIVED BOOK AND LOAN LISTS
+// --------------------------------------------------------------------------
+
 export default function BooksIndex(props: BooksPageProps) {
     if (props.isArchives) {
         const columns: ResourceColumn<ArchivedRecord>[] =
@@ -84,6 +88,7 @@ export default function BooksIndex(props: BooksPageProps) {
         );
     }
 
+    // Active catalog columns and archive action.
     const columns: ResourceColumn<Book>[] = [
         { label: 'ISBN / Book code', render: (book) => book.book_isbn },
         { label: 'Title', render: (book) => book.book_title },

@@ -23,6 +23,10 @@ const sidebarNavItems: NavItem[] = [
     },
 ];
 
+// --------------------------------------------------------------------------
+// SETTINGS NAVIGATION AND CONTENT
+// --------------------------------------------------------------------------
+
 export default function SettingsLayout({ children }: { children: React.ReactNode }) {
     const currentPath = window.location.pathname;
 
@@ -31,6 +35,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
             <Heading title="Settings" description="Manage your profile and account settings" />
 
             <div className="grid gap-6 lg:grid-cols-[13rem_minmax(0,1fr)] lg:gap-10">
+                {/* Settings sections */}
                 <aside className="w-full">
                     <nav aria-label="Settings" className="bg-card flex gap-1 overflow-x-auto rounded-2xl border p-2 lg:flex-col">
                         {sidebarNavItems.map((item) => (

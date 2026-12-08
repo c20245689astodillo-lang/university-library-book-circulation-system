@@ -9,16 +9,34 @@ use Illuminate\Support\Str;
 
 class Student extends Model
 {
+    /*
+    |--------------------------------------------------------------------------
+    | MODEL ATTRIBUTES
+    |--------------------------------------------------------------------------
+    */
+
     protected $fillable = ['student_number', 'student_name', 'student_email'];
 
     protected $casts = [
         'archived_at' => 'datetime',
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | EMAIL NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public function setStudentEmailAttribute(string $value): void
     {
         $this->attributes['student_email'] = Str::lower(trim($value));
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | RELATIONSHIPS
+    |--------------------------------------------------------------------------
+    */
 
     public function loans(): HasMany
     {

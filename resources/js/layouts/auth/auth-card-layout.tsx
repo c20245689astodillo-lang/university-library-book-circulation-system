@@ -6,6 +6,10 @@ import { ArrowRight } from 'lucide-react';
 
 const libraryHeroImage = '/library-hero.webp?v=2mb';
 
+// --------------------------------------------------------------------------
+// AUTHENTICATION CARD LAYOUT
+// --------------------------------------------------------------------------
+
 export default function AuthCardLayout({
     children,
     title,
@@ -18,6 +22,7 @@ export default function AuthCardLayout({
 }) {
     return (
         <div className="flex min-h-svh flex-col bg-[#f5f4ef] text-slate-950 dark:bg-slate-950 dark:text-slate-50">
+            {/* Home and account navigation */}
             <header className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
                 <Link
                     href={route('home')}
@@ -39,6 +44,7 @@ export default function AuthCardLayout({
             </header>
 
             <main className="mx-auto grid w-full max-w-7xl flex-1 items-center gap-6 px-4 pb-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-8 lg:pb-6">
+                {/* Library introduction panel */}
                 <section className="relative hidden min-h-[34rem] overflow-hidden rounded-[1.75rem] bg-slate-950 shadow-2xl shadow-slate-900/10 lg:block">
                     <img
                         src={libraryHeroImage}
@@ -62,6 +68,7 @@ export default function AuthCardLayout({
                     </div>
                 </section>
 
+                {/* Authentication form card */}
                 <section className="mx-auto w-full max-w-md">
                     <Card className="rounded-[1.75rem] border-slate-200 bg-white shadow-xl shadow-slate-900/5 dark:border-white/10 dark:bg-slate-900">
                         <CardHeader className="gap-2 px-6 pt-6 text-left sm:px-8 sm:pt-7">

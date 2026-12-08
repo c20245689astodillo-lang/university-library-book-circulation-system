@@ -7,6 +7,10 @@ import { type SharedData } from '@/types';
 import { usePage } from '@inertiajs/react';
 import { ChevronsUpDown } from 'lucide-react';
 
+// --------------------------------------------------------------------------
+// SIGNED-IN USER MENU
+// --------------------------------------------------------------------------
+
 export function NavUser() {
     const { auth } = usePage<SharedData>().props;
     const { state } = useSidebar();

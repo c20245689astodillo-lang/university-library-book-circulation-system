@@ -17,6 +17,10 @@ type Loan = {
     fine: { calculated_fine: string | number; payment_status: string } | null;
 };
 
+// --------------------------------------------------------------------------
+// LOAN LIST AND ACTIONS
+// --------------------------------------------------------------------------
+
 export default function LoansIndex({ loans, filters }: { loans: Paginated<Loan>; filters: { search?: string } }) {
     const columns: ResourceColumn<Loan>[] = [
         { label: 'Student', render: (loan) => `${loan.student.student_name} (${loan.student.student_number})` },

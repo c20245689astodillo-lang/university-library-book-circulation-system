@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE CACHE TABLES
+    |--------------------------------------------------------------------------
+    */
+
     public function up(): void
     {
         Schema::create('cache', function (Blueprint $table) {
@@ -20,6 +26,12 @@ return new class extends Migration
             $table->integer('expiration');
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE CACHE TABLES
+    |--------------------------------------------------------------------------
+    */
 
     public function down(): void
     {

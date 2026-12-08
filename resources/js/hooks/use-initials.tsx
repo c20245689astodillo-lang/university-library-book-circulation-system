@@ -1,3 +1,7 @@
+// --------------------------------------------------------------------------
+// USER NAME INITIALS
+// --------------------------------------------------------------------------
+
 export function useInitials() {
     const getInitials = (fullName: string): string => {
         const names = fullName.trim().split(' ');

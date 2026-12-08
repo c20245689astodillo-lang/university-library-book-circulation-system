@@ -12,6 +12,12 @@ use Inertia\Response;
 
 class ConfirmablePasswordController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | PASSWORD CONFIRMATION
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Show the confirm password page.
      */

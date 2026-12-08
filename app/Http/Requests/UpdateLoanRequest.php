@@ -12,6 +12,12 @@ use Throwable;
 
 class UpdateLoanRequest extends FormRequest
 {
+    /*
+    |--------------------------------------------------------------------------
+    | REQUEST AUTHORIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -19,6 +25,12 @@ class UpdateLoanRequest extends FormRequest
 
         return $user instanceof User && $loan instanceof Loan && $user->can('update', $loan);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN UPDATE VALIDATION
+    |--------------------------------------------------------------------------
+    */
 
     public function rules(): array
     {
@@ -88,6 +100,12 @@ class UpdateLoanRequest extends FormRequest
             'payment_status.in' => 'Choose either paid or unpaid.',
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | DATE VALIDATION HELPER
+    |--------------------------------------------------------------------------
+    */
 
     private function withinDaysAfter(
         mixed $anchorDate,

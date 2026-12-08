@@ -8,6 +8,12 @@ use Illuminate\Http\Request;
 
 class EmailVerificationNotificationController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | RESEND VERIFICATION EMAIL
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Send a new email verification notification.
      */

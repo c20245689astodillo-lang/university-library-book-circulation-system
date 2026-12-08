@@ -24,6 +24,10 @@ interface LoginProps {
     canResetPassword: boolean;
 }
 
+// --------------------------------------------------------------------------
+// LOGIN FORM STATE AND SUBMISSION
+// --------------------------------------------------------------------------
+
 export default function Login({ status, canResetPassword }: LoginProps) {
     const { data, setData, post, processing, errors, reset } = useForm<LoginForm>({
         email: '',
@@ -42,6 +46,7 @@ export default function Login({ status, canResetPassword }: LoginProps) {
         <AuthLayout title="Welcome back" description="Sign in to manage the university library.">
             <Head title="Log in" />
 
+            {/* Credentials, remember option, and account links */}
             <form className="flex flex-col gap-6" onSubmit={submit}>
                 <div className="grid gap-6">
                     <div className="grid gap-2">

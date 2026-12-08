@@ -8,6 +8,10 @@ type Book = {
     publisher: { publisher_name: string } | null;
 };
 
+// --------------------------------------------------------------------------
+// BOOK DETAILS
+// --------------------------------------------------------------------------
+
 export default function BookShow({ book }: { book: Book }) {
     const rows: DetailRow[] = [
         { label: 'ISBN / Book code', value: book.book_isbn },

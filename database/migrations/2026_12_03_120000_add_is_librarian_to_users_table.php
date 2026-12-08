@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | ADD LIBRARIAN ROLE
+    |--------------------------------------------------------------------------
+    */
+
     public function up(): void
     {
         if (! Schema::hasColumn('users', 'is_librarian')) {
@@ -14,6 +20,12 @@ return new class extends Migration
             });
         }
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE LIBRARIAN ROLE
+    |--------------------------------------------------------------------------
+    */
 
     public function down(): void
     {

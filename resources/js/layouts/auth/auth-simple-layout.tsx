@@ -8,6 +8,10 @@ interface AuthLayoutProps {
     description?: string;
 }
 
+// --------------------------------------------------------------------------
+// CENTERED AUTHENTICATION LAYOUT
+// --------------------------------------------------------------------------
+
 export default function AuthSimpleLayout({ children, title, description }: AuthLayoutProps) {
     return (
         <div className="bg-background flex min-h-svh flex-col items-center justify-center gap-6 p-6 md:p-10">

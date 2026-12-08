@@ -13,6 +13,12 @@ use Inertia\Response;
 
 class ProfileController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | PROFILE SETTINGS
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Show the user's profile settings page.
      */

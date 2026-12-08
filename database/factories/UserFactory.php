@@ -12,6 +12,12 @@ use Illuminate\Support\Str;
  */
 class UserFactory extends Factory
 {
+    /*
+    |--------------------------------------------------------------------------
+    | DEFAULT USER STATE
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * The current password being used by the factory.
      */

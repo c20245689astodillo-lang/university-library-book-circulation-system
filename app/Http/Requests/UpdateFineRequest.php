@@ -10,6 +10,12 @@ use Illuminate\Validation\Rule;
 
 class UpdateFineRequest extends FormRequest
 {
+    /*
+    |--------------------------------------------------------------------------
+    | PAYMENT STATUS AUTHORIZATION
+    |--------------------------------------------------------------------------
+    */
+
     public function authorize(): bool
     {
         $user = $this->user();
@@ -28,6 +34,12 @@ class UpdateFineRequest extends FormRequest
             && ($loan->return_date !== null || $isOverdueWhileOut)
             && $user->can('update', $loan);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | PAYMENT STATUS VALIDATION
+    |--------------------------------------------------------------------------
+    */
 
     public function rules(): array
     {

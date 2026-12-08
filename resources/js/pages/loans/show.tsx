@@ -14,6 +14,10 @@ type Loan = {
     fine: { calculated_fine: string | number; payment_status: string } | null;
 };
 
+// --------------------------------------------------------------------------
+// LOAN DETAILS
+// --------------------------------------------------------------------------
+
 export default function LoanShow({ loan }: { loan: Loan }) {
     const rows: DetailRow[] = [
         { label: 'Student', value: `${loan.student.student_name} (${loan.student.student_number})` },

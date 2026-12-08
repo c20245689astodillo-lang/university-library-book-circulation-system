@@ -13,6 +13,12 @@ use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
 {
+    /*
+    |--------------------------------------------------------------------------
+    | SERVICE REGISTRATION
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Register any application services.
      */
@@ -20,6 +26,12 @@ class AppServiceProvider extends ServiceProvider
     {
         //
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | POLICIES AND ENVIRONMENT SETUP
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Bootstrap any application services.

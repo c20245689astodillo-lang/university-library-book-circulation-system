@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE PUBLISHERS TABLE
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Run the migrations.
      */
@@ -18,6 +24,12 @@ return new class extends Migration
             $table->timestamps();
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE PUBLISHERS TABLE
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Reverse the migrations.

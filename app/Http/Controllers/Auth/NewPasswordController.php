@@ -17,6 +17,12 @@ use Inertia\Response;
 
 class NewPasswordController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | RESET FORM
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Show the password reset page.
      */
@@ -27,6 +33,12 @@ class NewPasswordController extends Controller
             'token' => $request->route('token'),
         ]);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | APPLY PASSWORD RESET
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Handle an incoming new password request.

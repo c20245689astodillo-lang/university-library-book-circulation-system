@@ -11,6 +11,12 @@ class PasswordUpdateTest extends TestCase
 {
     use RefreshDatabase;
 
+    /*
+    |--------------------------------------------------------------------------
+    | PASSWORD SETTINGS
+    |--------------------------------------------------------------------------
+    */
+
     public function test_password_can_be_updated()
     {
         $user = User::factory()->create();

@@ -13,6 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 class LoginRequest extends FormRequest
 {
+    /*
+    |--------------------------------------------------------------------------
+    | INPUT NORMALIZATION AND VALIDATION
+    |--------------------------------------------------------------------------
+    */
+
     protected function prepareForValidation(): void
     {
         $email = $this->input('email');
@@ -42,6 +48,12 @@ class LoginRequest extends FormRequest
             'password' => ['required', 'string'],
         ];
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | AUTHENTICATION AND THROTTLING
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Attempt to authenticate the request's credentials.

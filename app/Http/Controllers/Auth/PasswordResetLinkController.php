@@ -13,6 +13,12 @@ use Inertia\Response;
 
 class PasswordResetLinkController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | RESET LINK FORM
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Show the password reset link request page.
      */
@@ -22,6 +28,12 @@ class PasswordResetLinkController extends Controller
             'status' => $request->session()->get('status'),
         ]);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | SEND RESET LINK
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Handle an incoming password reset link request.

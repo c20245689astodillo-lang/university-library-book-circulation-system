@@ -8,6 +8,10 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
 
+// --------------------------------------------------------------------------
+// EMAIL VERIFICATION
+// --------------------------------------------------------------------------
+
 export default function VerifyEmail({ status }: { status?: string }) {
     const { post, processing } = useForm({});
 
@@ -27,6 +31,7 @@ export default function VerifyEmail({ status }: { status?: string }) {
                 </Alert>
             )}
 
+            {/* Resend link and sign-out action */}
             <form onSubmit={submit} className="space-y-6 text-center">
                 <Button disabled={processing} variant="secondary">
                     {processing && <LoaderCircle className="h-4 w-4 animate-spin" />}

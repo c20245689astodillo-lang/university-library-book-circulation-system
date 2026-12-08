@@ -14,6 +14,12 @@ class Loan extends Model
 {
     use SoftDeletes;
 
+    /*
+    |--------------------------------------------------------------------------
+    | MODEL ATTRIBUTES
+    |--------------------------------------------------------------------------
+    */
+
     protected $fillable = [
         'student_id',
         'book_id',
@@ -33,6 +39,12 @@ class Loan extends Model
         'archived_at' => 'datetime',
     ];
 
+    /*
+    |--------------------------------------------------------------------------
+    | RELATIONSHIPS
+    |--------------------------------------------------------------------------
+    */
+
     public function student(): BelongsTo
     {
         return $this->belongsTo(Student::class);
@@ -47,6 +59,12 @@ class Loan extends Model
     {
         return $this->hasOne(Fine::class);
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOAN STATUS SCOPES
+    |--------------------------------------------------------------------------
+    */
 
     public function scopeActive(Builder $query): Builder
     {

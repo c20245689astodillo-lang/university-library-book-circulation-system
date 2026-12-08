@@ -9,6 +9,12 @@ use Illuminate\Http\RedirectResponse;
 
 class FineController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | FINE PAYMENT ACTIONS
+    |--------------------------------------------------------------------------
+    */
+
     public function updatePaymentStatus(UpdateFineRequest $request, Fine $fine, LoanService $loans): RedirectResponse
     {
         $paymentStatus = $request->validated('payment_status');

@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | ADD SOFT DELETE COLUMNS
+    |--------------------------------------------------------------------------
+    */
+
     public function up(): void
     {
         foreach (['books', 'loans'] as $tableName) {
@@ -14,6 +20,12 @@ return new class extends Migration
             });
         }
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE SOFT DELETE COLUMNS
+    |--------------------------------------------------------------------------
+    */
 
     public function down(): void
     {

@@ -13,6 +13,12 @@ use Inertia\Response;
 
 class PasswordController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | PASSWORD SETTINGS
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Show the user's password settings page.
      */

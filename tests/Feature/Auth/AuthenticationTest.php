@@ -10,6 +10,12 @@ class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
 
+    /*
+    |--------------------------------------------------------------------------
+    | LOGIN
+    |--------------------------------------------------------------------------
+    */
+
     public function test_login_screen_can_be_rendered()
     {
         $response = $this->get('/login');
@@ -41,6 +47,12 @@ class AuthenticationTest extends TestCase
 
         $this->assertGuest();
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | LOGOUT
+    |--------------------------------------------------------------------------
+    */
 
     public function test_users_can_logout()
     {

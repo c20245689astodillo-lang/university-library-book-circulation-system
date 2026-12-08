@@ -6,6 +6,10 @@ import { Link } from '@inertiajs/react';
 import { ArrowLeftRight, BookOpen, LayoutGrid } from 'lucide-react';
 import AppLogo from './app-logo';
 
+// --------------------------------------------------------------------------
+// LIBRARY NAVIGATION ITEMS
+// --------------------------------------------------------------------------
+
 const mainNavItems: NavItem[] = [
     {
         title: 'Dashboard',
@@ -23,6 +27,7 @@ const mainNavItems: NavItem[] = [
 export function AppSidebar() {
     return (
         <Sidebar collapsible="icon" variant="inset">
+            {/* Library branding */}
             <SidebarHeader className="border-sidebar-border/70 h-16 shrink-0 justify-center border-b px-4 py-2 group-data-[collapsible=icon]:px-2">
                 <SidebarMenu>
                     <SidebarMenuItem>
@@ -35,10 +40,12 @@ export function AppSidebar() {
                 </SidebarMenu>
             </SidebarHeader>
 
+            {/* Main destinations */}
             <SidebarContent className="pt-3">
                 <NavMain items={mainNavItems} />
             </SidebarContent>
 
+            {/* Signed-in user menu */}
             <SidebarFooter className="border-sidebar-border/70 border-t px-4 py-3 group-data-[collapsible=icon]:px-2">
                 <NavUser />
             </SidebarFooter>

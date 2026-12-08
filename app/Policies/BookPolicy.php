@@ -7,6 +7,12 @@ use App\Models\User;
 
 class BookPolicy
 {
+    /*
+    |--------------------------------------------------------------------------
+    | BOOK ACCESS RULES
+    |--------------------------------------------------------------------------
+    */
+
     public function create(User $user): bool
     {
         return (bool) $user->is_librarian;

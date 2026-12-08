@@ -18,6 +18,10 @@ interface RegisterForm {
     password_confirmation: string;
 }
 
+// --------------------------------------------------------------------------
+// REGISTRATION FORM STATE AND SUBMISSION
+// --------------------------------------------------------------------------
+
 export default function Register() {
     const { data, setData, post, processing, errors, reset } = useForm<RegisterForm>({
         name: '',
@@ -36,6 +40,7 @@ export default function Register() {
     return (
         <AuthLayout title="Create your librarian account" description="Set up access to manage the catalog and loan circulation.">
             <Head title="Create librarian account" />
+            {/* Name, email, and password fields */}
             <form className="flex flex-col gap-4" onSubmit={submit}>
                 <div className="grid gap-4">
                     <div className="grid gap-2">

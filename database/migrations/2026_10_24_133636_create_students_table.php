@@ -6,6 +6,12 @@ use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
+    /*
+    |--------------------------------------------------------------------------
+    | CREATE STUDENTS TABLE
+    |--------------------------------------------------------------------------
+    */
+
     /**
      * Run the migrations.
      */
@@ -21,6 +27,12 @@ return new class extends Migration
             $table->timestamps();
         });
     }
+
+    /*
+    |--------------------------------------------------------------------------
+    | REMOVE STUDENTS TABLE
+    |--------------------------------------------------------------------------
+    */
 
     /**
      * Reverse the migrations.
