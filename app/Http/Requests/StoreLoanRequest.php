@@ -27,6 +27,23 @@ class StoreLoanRequest extends FormRequest
 
     /*
     |--------------------------------------------------------------------------
+    | LOAN INPUT NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
+
+    protected function prepareForValidation(): void
+    {
+        foreach (['student_id', 'book_id', 'issue_date', 'due_date', 'fine_per_day'] as $field) {
+            $value = $this->input($field);
+
+            if (is_string($value)) {
+                $this->merge([$field => trim(strip_tags($value))]);
+            }
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | LOAN VALIDATION
     |--------------------------------------------------------------------------
     */

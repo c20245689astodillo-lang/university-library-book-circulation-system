@@ -28,6 +28,23 @@ class UpdateLoanRequest extends FormRequest
 
     /*
     |--------------------------------------------------------------------------
+    | LOAN INPUT NORMALIZATION
+    |--------------------------------------------------------------------------
+    */
+
+    protected function prepareForValidation(): void
+    {
+        foreach (['student_id', 'book_id', 'issue_date', 'due_date', 'return_date', 'fine_per_day', 'payment_status'] as $field) {
+            $value = $this->input($field);
+
+            if (is_string($value)) {
+                $this->merge([$field => trim(strip_tags($value))]);
+            }
+        }
+    }
+
+    /*
+    |--------------------------------------------------------------------------
     | LOAN UPDATE VALIDATION
     |--------------------------------------------------------------------------
     */
