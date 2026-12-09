@@ -418,7 +418,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                         )}
                                         {field.disabled && <input type="hidden" name={field.name} value={String(value)} />}
                                         {selectedWarning && (
-                                            <p id={warningId} role="status" className="text-amber-700 text-sm dark:text-amber-400">
+                                            <p id={warningId} role="status" className="text-sm text-amber-700 dark:text-amber-400">
                                                 {selectedWarning}
                                             </p>
                                         )}
