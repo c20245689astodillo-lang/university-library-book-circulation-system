@@ -147,19 +147,8 @@ export default function Dashboard({
                     )}
 
                     {/* Circulation overview */}
-                    <Card className="relative isolate overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-emerald-950 text-white">
-                        <img
-                            src="/library-hero.webp?v=2mb"
-                            alt=""
-                            aria-hidden="true"
-                            className="absolute inset-0 -z-20 size-full object-cover object-center opacity-70"
-                            loading="lazy"
-                        />
-                        <div
-                            className="absolute inset-0 -z-10 bg-gradient-to-r from-emerald-950/85 via-emerald-950/60 to-emerald-950/25"
-                            aria-hidden="true"
-                        />
-                        <CardContent className="relative flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
+                    <Card className="overflow-hidden rounded-[1.75rem] border border-emerald-950/10 bg-emerald-900 text-white">
+                        <CardContent className="flex flex-col justify-between gap-5 p-6 sm:flex-row sm:items-center sm:p-8">
                             <div>
                                 <p className="text-sm font-medium text-emerald-200">University library circulation</p>
                                 <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">Keep the campus collection moving.</h2>

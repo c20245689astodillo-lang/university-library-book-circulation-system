@@ -79,7 +79,7 @@ class UpdateBookRequest extends FormRequest
                 $this->isbnRule(),
                 Rule::unique('books', 'book_isbn')->ignore($book?->id),
             ],
-            'book_title' => ['required', 'string', 'max:255', $this->bookTitleRule(), $this->uniqueTitleAuthorPairRule($book instanceof Book ? $book : null)],
+            'book_title' => ['required', 'string', 'max:255', $this->bookTitleRule(), $this->uniqueTitleRule($book instanceof Book ? $book : null)],
             'author_name' => ['required', 'string', 'max:255', $this->authorNameRule()],
         ];
     }
@@ -289,26 +289,29 @@ class UpdateBookRequest extends FormRequest
         };
     }
 
-    private function uniqueTitleAuthorPairRule(?Book $book): Closure
+    private function uniqueTitleRule(?Book $book): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail) use ($book): void {
-            $title = $this->input('book_title');
-            $author = $this->input('author_name');
+            if (! is_string($value)) {
+                return;
+            }
 
-            if (! is_string($title) || ! is_string($author)) {
+            $title = mb_strtolower(trim($value), 'UTF-8');
+
+            // Existing duplicate titles can still be edited in other fields.
+            if ($book && $title === mb_strtolower(trim($book->book_title), 'UTF-8')) {
                 return;
             }
 
             $query = Book::query()
-                ->whereRaw('LOWER(book_title) = ?', [mb_strtolower($title, 'UTF-8')])
-                ->whereRaw('LOWER(author_name) = ?', [mb_strtolower($author, 'UTF-8')]);
+                ->whereRaw('LOWER(book_title) = ?', [$title]);
 
             if ($book) {
                 $query->where('id', '!=', $book->getKey());
             }
 
             if ($query->exists()) {
-                $fail('This book already exists in the catalog.');
+                $fail('A book with this title already exists in the catalog.');
             }
         };
     }

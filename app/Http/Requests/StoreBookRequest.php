@@ -76,7 +76,7 @@ class StoreBookRequest extends FormRequest
             'publisher_id' => ['nullable', 'integer', Rule::exists('publishers', 'id')],
             'publisher_name' => ['required_without:publisher_id', 'nullable', 'string', 'max:255', $this->publisherNameRule()],
             'book_isbn' => ['required', 'string', 'max:20', 'regex:/^100-\d{3,4}$/', Rule::unique('books', 'book_isbn')],
-            'book_title' => ['required', 'string', 'max:255', $this->bookTitleRule(), $this->uniqueTitleAuthorPairRule()],
+            'book_title' => ['required', 'string', 'max:255', $this->bookTitleRule(), $this->uniqueTitleRule()],
             'author_name' => ['required', 'string', 'max:255', $this->authorNameRule()],
         ];
     }
@@ -250,23 +250,19 @@ class StoreBookRequest extends FormRequest
         };
     }
 
-    private function uniqueTitleAuthorPairRule(): Closure
+    private function uniqueTitleRule(): Closure
     {
         return function (string $attribute, mixed $value, Closure $fail): void {
-            $title = $this->input('book_title');
-            $author = $this->input('author_name');
-
-            if (! is_string($title) || ! is_string($author)) {
+            if (! is_string($value)) {
                 return;
             }
 
             $exists = Book::query()
-                ->whereRaw('LOWER(book_title) = ?', [mb_strtolower($title, 'UTF-8')])
-                ->whereRaw('LOWER(author_name) = ?', [mb_strtolower($author, 'UTF-8')])
+                ->whereRaw('LOWER(book_title) = ?', [mb_strtolower(trim($value), 'UTF-8')])
                 ->exists();
 
             if ($exists) {
-                $fail('This book already exists in the catalog.');
+                $fail('A book with this title already exists in the catalog.');
             }
         };
     }

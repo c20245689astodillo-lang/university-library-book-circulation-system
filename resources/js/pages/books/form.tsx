@@ -17,7 +17,6 @@ type Props = {
     suggestedBookCode?: string;
     titleSuggestions?: string[];
     authorSuggestions?: string[];
-    existingBookPairs?: { title: string; author: string }[];
 };
 
 // --------------------------------------------------------------------------
@@ -30,11 +29,13 @@ export default function BookForm({
     suggestedBookCode,
     titleSuggestions = [],
     authorSuggestions = [],
-    existingBookPairs = [],
 }: Props) {
     const editing = Boolean(book);
     const path = '/books';
     const action = book ? `${path}/${book.id}` : path;
+    const existingTitles = titleSuggestions.filter(
+        (title) => !editing || title.toLocaleLowerCase() !== (book?.book_title ?? '').toLocaleLowerCase(),
+    );
     const values: Record<string, FormValue> = {
         publisher_name: book?.publisher?.publisher_name ?? '',
         book_isbn: book?.book_isbn ?? suggestedBookCode ?? '',
@@ -100,11 +101,10 @@ export default function BookForm({
             method={editing ? 'put' : 'post'}
             values={values}
             fields={fields}
-            uniquePairConstraint={{
-                firstField: 'book_title',
-                secondField: 'author_name',
-                existingPairs: existingBookPairs.map(({ title, author }) => ({ first: title, second: author })),
-                message: 'This book already exists in the catalog.',
+            uniqueValueConstraint={{
+                field: 'book_title',
+                existingValues: existingTitles,
+                message: 'A book with this title already exists in the catalog.',
             }}
         />
     );

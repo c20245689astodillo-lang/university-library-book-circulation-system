@@ -91,16 +91,15 @@ type ResourceFormProps = {
     method: 'post' | 'put';
     values: Record<string, FormValue>;
     fields: FormField[];
-    uniquePairConstraint?: {
-        firstField: string;
-        secondField: string;
-        existingPairs: { first: string; second: string }[];
+    uniqueValueConstraint?: {
+        field: string;
+        existingValues: string[];
         message: string;
     };
 };
 
-export default function ResourceForm({ title, path, action, method, values, fields, uniquePairConstraint }: ResourceFormProps) {
-    // Prepare the initial values and check cross-field constraints.
+export default function ResourceForm({ title, path, action, method, values, fields, uniqueValueConstraint }: ResourceFormProps) {
+    // Prepare the initial values and check configured unique-value constraints.
     const initialValues = { ...values };
 
     for (const field of fields) {
@@ -113,30 +112,23 @@ export default function ResourceForm({ title, path, action, method, values, fiel
 
     const form = useForm<Record<string, FormValue>>(initialValues);
     const missingRequiredOptions = fields.some((field) => field.type === 'select' && field.required && !field.options?.length);
-    const firstPairValue = String(form.data[uniquePairConstraint?.firstField ?? ''] ?? '')
+    const constrainedValue = String(form.data[uniqueValueConstraint?.field ?? ''] ?? '')
         .trim()
         .toLocaleLowerCase();
-    const secondPairValue = String(form.data[uniquePairConstraint?.secondField ?? ''] ?? '')
-        .trim()
-        .toLocaleLowerCase();
-    const duplicatePairExists = Boolean(
-        firstPairValue &&
-            secondPairValue &&
-            uniquePairConstraint?.existingPairs.some(
-                (pair) => pair.first.trim().toLocaleLowerCase() === firstPairValue && pair.second.trim().toLocaleLowerCase() === secondPairValue,
-            ),
+    const duplicateValueExists = Boolean(
+        constrainedValue &&
+            uniqueValueConstraint?.existingValues.some((value) => value.trim().toLocaleLowerCase() === constrainedValue),
     );
 
-    function clearPairErrors(changedField: string) {
-        if (!uniquePairConstraint || ![uniquePairConstraint.firstField, uniquePairConstraint.secondField].includes(changedField)) return;
+    function clearUniqueValueError(changedField: string) {
+        if (uniqueValueConstraint?.field !== changedField) return;
 
-        form.clearErrors(uniquePairConstraint.firstField);
-        form.clearErrors(uniquePairConstraint.secondField);
+        form.clearErrors(uniqueValueConstraint.field);
     }
 
     function submit(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
-        if (duplicatePairExists) return;
+        if (duplicateValueExists) return;
 
         const submittedData: Record<string, FormValue> = {};
         new FormData(event.currentTarget).forEach((value, name) => {
@@ -214,7 +206,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                     [
                                         field.description ? descriptionId : undefined,
                                         selectedWarning ? warningId : undefined,
-                                        error || (duplicatePairExists && field.name === uniquePairConstraint?.firstField) ? errorId : undefined,
+                                        error || (duplicateValueExists && field.name === uniqueValueConstraint?.field) ? errorId : undefined,
                                     ]
                                         .filter(Boolean)
                                         .join(' ') || undefined;
@@ -294,7 +286,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
 
                                                         form.setData(field.name, field.sentenceCase ? sentenceCase(next) : next);
                                                         form.clearErrors(field.name);
-                                                        clearPairErrors(field.name);
+                                                        clearUniqueValueError(field.name);
                                                     }}
                                                     onValueChange={(suggestion) => {
                                                         if (!suggestion) return;
@@ -304,7 +296,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                                             field.sentenceCase ? sentenceCase(suggestion.value) : suggestion.value,
                                                         );
                                                         form.clearErrors(field.name);
-                                                        clearPairErrors(field.name);
+                                                        clearUniqueValueError(field.name);
                                                     }}
                                                 >
                                                     <ComboboxInput
@@ -451,9 +443,9 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                                             <p id={errorId} role="alert" className="text-destructive text-sm">
                                                 {error}
                                             </p>
-                                        ) : duplicatePairExists && field.name === uniquePairConstraint?.firstField ? (
+                                        ) : duplicateValueExists && field.name === uniqueValueConstraint?.field ? (
                                             <p id={errorId} role="alert" className="text-destructive text-sm">
-                                                {uniquePairConstraint.message}
+                                                {uniqueValueConstraint.message}
                                             </p>
                                         ) : null}
                                     </div>
@@ -464,7 +456,7 @@ export default function ResourceForm({ title, path, action, method, values, fiel
                             <Button variant="outline" asChild>
                                 <Link href={path}>Cancel</Link>
                             </Button>
-                            <Button type="submit" disabled={form.processing || missingRequiredOptions || duplicatePairExists}>
+                            <Button type="submit" disabled={form.processing || missingRequiredOptions || duplicateValueExists}>
                                 {form.processing ? 'Saving...' : 'Save'}
                             </Button>
                         </CardFooter>

@@ -223,14 +223,6 @@ class BookService
                 ->unique(fn (string $author) => mb_strtolower($author, 'UTF-8'))
                 ->values()
                 ->all(),
-            'existingBookPairs' => $books
-                ->unique(fn (Book $book) => mb_strtolower($book->book_title, 'UTF-8')."\0".mb_strtolower($book->author_name, 'UTF-8'))
-                ->map(fn (Book $book) => [
-                    'title' => BookTextRules::titleCase($book->book_title),
-                    'author' => $this->sentenceCase($book->author_name),
-                ])
-                ->values()
-                ->all(),
         ];
     }
 
@@ -296,11 +288,11 @@ class BookService
         unset($data['book_isbn']);
 
         return DB::transaction(function () use ($data, $selectedCode): Book {
-            // Lock one shared row so simultaneous creates keep codes and title-author pairs unique.
+            // Lock one shared row so simultaneous creates keep codes and titles unique.
             if (! Publisher::query()->orderBy('id')->lockForUpdate()->first()) {
                 User::query()->orderBy('id')->lockForUpdate()->firstOrFail();
             }
-            $this->assertUniqueTitleAuthorPair($data);
+            $this->assertUniqueBookTitle($data);
             $publisher = $this->resolvePublisher($data);
             unset($data['publisher_id'], $data['publisher_name']);
             $data['publisher_id'] = $publisher->getKey();
@@ -367,7 +359,7 @@ class BookService
         return DB::transaction(function () use ($book, $data): bool {
             Publisher::query()->orderBy('id')->lockForUpdate()->firstOrFail();
             $lockedBook = Book::query()->lockForUpdate()->findOrFail($book->getKey());
-            $this->assertUniqueTitleAuthorPair($data, $lockedBook->getKey());
+            $this->assertUniqueBookTitle($data, $lockedBook);
             $publisher = $this->resolvePublisher($data, (int) $lockedBook->publisher_id);
             unset($data['publisher_id'], $data['publisher_name']);
             unset($data['book_isbn']);
@@ -422,26 +414,30 @@ class BookService
     |--------------------------------------------------------------------------
     */
 
-    private function assertUniqueTitleAuthorPair(array $data, ?int $exceptBookId = null): void
+    private function assertUniqueBookTitle(array $data, ?Book $exceptBook = null): void
     {
         $title = $data['book_title'] ?? null;
-        $author = $data['author_name'] ?? null;
 
-        if (! is_string($title) || ! is_string($author)) {
+        if (! is_string($title)) {
+            return;
+        }
+
+        $normalizedTitle = mb_strtolower(trim($title), 'UTF-8');
+
+        if ($exceptBook && $normalizedTitle === mb_strtolower(trim($exceptBook->book_title), 'UTF-8')) {
             return;
         }
 
         $query = Book::query()
-            ->whereRaw('LOWER(book_title) = ?', [mb_strtolower($title, 'UTF-8')])
-            ->whereRaw('LOWER(author_name) = ?', [mb_strtolower($author, 'UTF-8')]);
+            ->whereRaw('LOWER(book_title) = ?', [$normalizedTitle]);
 
-        if ($exceptBookId !== null) {
-            $query->where('id', '!=', $exceptBookId);
+        if ($exceptBook !== null) {
+            $query->where('id', '!=', $exceptBook->getKey());
         }
 
         if ($query->exists()) {
             throw ValidationException::withMessages([
-                'book_title' => 'This book already exists in the catalog.',
+                'book_title' => 'A book with this title already exists in the catalog.',
             ]);
         }
     }
