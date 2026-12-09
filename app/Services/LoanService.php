@@ -778,5 +778,4 @@ class LoanService
             'payment_status' => 'unpaid',
         ]);
     }
-
 }

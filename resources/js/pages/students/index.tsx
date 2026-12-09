@@ -42,9 +42,7 @@ export default function StudentsIndex({ students, filters, isArchived = false }:
             canEdit={isArchived ? () => false : undefined}
             headerAction={
                 <Button variant="outline" asChild>
-                    <Link href={isArchived ? '/students' : '/students/archives'}>
-                        {isArchived ? 'Back to Students' : 'View Archives'}
-                    </Link>
+                    <Link href={isArchived ? '/students' : '/students/archives'}>{isArchived ? 'Back to Students' : 'View Archives'}</Link>
                 </Button>
             }
             rowAction={(student) =>
@@ -55,12 +53,7 @@ export default function StudentsIndex({ students, filters, isArchived = false }:
                         </Link>
                     </Button>
                 ) : student.active_loans_count > 0 ? (
-                    <Button
-                        variant="outline"
-                        size="sm"
-                        disabled
-                        title="Return or clear the active loan or reservation before archiving this student"
-                    >
+                    <Button variant="outline" size="sm" disabled title="Return or clear the active loan or reservation before archiving this student">
                         Archive
                     </Button>
                 ) : (
