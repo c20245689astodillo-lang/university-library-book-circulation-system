@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Http\Requests\StoreBookRequest;
 use App\Http\Requests\UpdateBookRequest;
 use App\Models\Book;
+use App\Models\Student;
 use App\Services\BookService;
+use App\Services\StudentService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -13,7 +15,7 @@ use Inertia\Response;
 
 class BookController extends Controller
 {
-    public function __construct(private BookService $service) {}
+    public function __construct(private BookService $service, private StudentService $students) {}
 
     /*
     |--------------------------------------------------------------------------
@@ -39,7 +41,7 @@ class BookController extends Controller
     public function archives(Request $request): Response
     {
         $validated = $request->validate([
-            'type' => ['nullable', 'string', 'in:books,loans'],
+            'type' => ['nullable', 'string', 'in:books,loans,students'],
             'search' => ['nullable', 'string', 'max:255'],
             'per_page' => ['nullable', 'integer', 'min:1'],
         ]);
@@ -47,8 +49,19 @@ class BookController extends Controller
         $search = $this->service->normalizeSearch($validated['search'] ?? null);
         $perPage = (int) ($validated['per_page'] ?? 10);
 
+        $records = $type === 'students'
+            ? $this->students->archived($search, $perPage)->through(fn (Student $student) => [
+                'id' => $student->id,
+                'type' => 'students',
+                'name' => $student->student_name,
+                'student_number' => $student->student_number,
+                'student_email' => $student->student_email,
+                'archived_at' => $student->archived_at?->toDateString(),
+            ])
+            : $this->service->archivedRecords($type, $search, $perPage);
+
         return Inertia::render('books/index', [
-            'records' => $this->service->archivedRecords($type, $search, $perPage),
+            'records' => $records,
             'archiveType' => $type,
             'isArchives' => true,
             'filters' => ['search' => $search ?? ''],
@@ -65,8 +78,15 @@ class BookController extends Controller
 
     public function restoreRecord(string $type, int $id): RedirectResponse
     {
-        abort_unless(in_array($type, ['books', 'loans'], true), 404);
-        $this->service->restoreRecord($type, $id);
+        abort_unless(in_array($type, ['books', 'loans', 'students'], true), 404);
+
+        if ($type === 'students') {
+            $student = Student::query()->findOrFail($id);
+            $this->authorize('restore', $student);
+            $this->students->restore($student);
+        } else {
+            $this->service->restoreRecord($type, $id);
+        }
 
         return redirect()->route('archives.index', ['type' => $type])->with('success', ucfirst(rtrim($type, 's')).' restored.');
     }

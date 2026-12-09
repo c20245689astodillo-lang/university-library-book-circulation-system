@@ -11,7 +11,7 @@ type Book = {
     publisher: { publisher_name: string } | null;
 };
 
-type ArchiveType = 'books' | 'loans';
+type ArchiveType = 'books' | 'loans' | 'students';
 type ArchivedRecord = {
     id: number;
     type: ArchiveType;
@@ -24,6 +24,7 @@ type ArchivedRecord = {
     student_number?: string;
     issue_date?: string;
     return_date?: string;
+    student_email?: string;
 };
 type Filters = { search?: string };
 type BooksPageProps =
@@ -33,31 +34,40 @@ type BooksPageProps =
 const archiveCategories: { type: ArchiveType; label: string }[] = [
     { type: 'books', label: 'Books' },
     { type: 'loans', label: 'Loans' },
+    { type: 'students', label: 'Students' },
 ];
 
+const archiveColumns: Record<ArchiveType, ResourceColumn<ArchivedRecord>[]> = {
+    books: [
+        { label: 'Book title', render: (record) => record.name },
+        { label: 'Book code', render: (record) => record.book_code ?? '—' },
+        { label: 'Author', render: (record) => record.author ?? '—' },
+        { label: 'Publisher', render: (record) => record.publisher ?? '—' },
+        { label: 'Archived on', render: (record) => record.archived_at },
+    ],
+    loans: [
+        { label: 'Book title', render: (record) => record.name },
+        { label: 'Student', render: (record) => record.student_name ?? '—' },
+        { label: 'Student number', render: (record) => record.student_number ?? '—' },
+        { label: 'Issue date', render: (record) => record.issue_date ?? '—' },
+        { label: 'Return date', render: (record) => record.return_date ?? '—' },
+        { label: 'Archived on', render: (record) => record.archived_at },
+    ],
+    students: [
+        { label: 'Student name', render: (record) => record.name },
+        { label: 'Student number', render: (record) => record.student_number ?? '—' },
+        { label: 'Email', render: (record) => record.student_email ?? '—' },
+        { label: 'Archived on', render: (record) => record.archived_at },
+    ],
+};
+
 // --------------------------------------------------------------------------
-// ARCHIVED BOOK AND LOAN LISTS
+// ARCHIVED BOOK, LOAN, AND STUDENT LISTS
 // --------------------------------------------------------------------------
 
 export default function BooksIndex(props: BooksPageProps) {
     if (props.isArchives) {
-        const columns: ResourceColumn<ArchivedRecord>[] =
-            props.archiveType === 'books'
-                ? [
-                      { label: 'Book title', render: (record) => record.name },
-                      { label: 'Book code', render: (record) => record.book_code ?? '—' },
-                      { label: 'Author', render: (record) => record.author ?? '—' },
-                      { label: 'Publisher', render: (record) => record.publisher ?? '—' },
-                      { label: 'Archived on', render: (record) => record.archived_at },
-                  ]
-                : [
-                      { label: 'Book title', render: (record) => record.name },
-                      { label: 'Student', render: (record) => record.student_name ?? '—' },
-                      { label: 'Student number', render: (record) => record.student_number ?? '—' },
-                      { label: 'Issue date', render: (record) => record.issue_date ?? '—' },
-                      { label: 'Return date', render: (record) => record.return_date ?? '—' },
-                      { label: 'Archived on', render: (record) => record.archived_at },
-                  ];
+        const columns = archiveColumns[props.archiveType];
 
         return (
             <ResourceIndex
